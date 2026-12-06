@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+/* Card-room palette. See plans/phase-00-foundation/plan.md#color-system.
+   No linear gradients: the only gradient is the radial "lamp" on the felt. */
+@theme {
+	--color-felt-900: #06331f;
+	--color-felt-700: #0b5233;
+	--color-felt-500: #11734a;
+	--color-rail-900: #2a170e;
+	--color-rail-700: #4a2a1a;
+	--color-brass-400: #c9a24a;
+	--color-cream-100: #f3ebd3;
+	--color-cream-300: #cfc4a4;
+	--color-card-face: #faf7f0;
+	--color-suit-red: #c62828;
+	--color-suit-black: #141414;
+	--color-chip-white: #ece8dc;
+	--color-chip-red: #b3261e;
+	--color-chip-blue: #1f4e9c;
+	--color-chip-green: #2a7330;
+	--color-chip-black: #1a1a1a;
+	--color-chip-purple: #6a3d9a;
+}
+
+@layer base {
+	html,
+	body {
+		min-height: 100%;
+		background-color: var(--color-felt-900);
+		color: var(--color-cream-100);
+		font-family: ui-sans-serif, system-ui, sans-serif;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-brass-400);
+		outline-offset: 2px;
+	}
+}
+
+@utility btn {
+	@apply rounded-md px-4 py-2 font-semibold transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+	.felt {
+		background: radial-gradient(
+			ellipse at 50% 30%,
+			var(--color-felt-500),
+			var(--color-felt-700) 55%,
+			var(--color-felt-900)
+		);
+	}
+
+	.panel {
+		background-color: var(--color-rail-700);
+		border: 1px solid var(--color-brass-400);
+		box-shadow: inset 0 0 0 3px var(--color-rail-900);
+	}
+
+	.btn-fold {
+		@apply btn bg-chip-red text-cream-100;
+	}
+	.btn-call {
+		@apply btn bg-chip-green text-cream-100;
+	}
+	.btn-bet {
+		@apply btn bg-brass-400 text-rail-900;
+	}
+	.btn-allin {
+		@apply btn bg-chip-black text-cream-100 ring-2 ring-brass-400;
+	}
+}

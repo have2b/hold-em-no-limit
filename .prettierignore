@@ -6,4 +6,10 @@ bun.lock
 bun.lockb
 
 # Miscellaneous
-/static/
+/web/public/
+src/worker/worker-configuration.d.ts
+
+# Not ours to format
+.caveman.json
+.claude/
+plans/

@@ -9,7 +9,7 @@ Overview page: [`index.html`](index.html).
 
 | #   | Phase                                                    | Goal                                                                                     | Status      |
 | --- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------- |
-| 00  | [Foundation](phase-00-foundation/plan.md)                | Replace SvelteKit scaffold with Vite SPA + Worker + Durable Object, palette, first deploy | Not started |
+| 00  | [Foundation](phase-00-foundation/plan.md)                | Replace SvelteKit scaffold with Vite SPA + Worker + Durable Object, palette, first deploy | Done        |
 | 01  | [Rooms & seats](phase-01-rooms-and-seats/plan.md)        | Create/join room, nickname, `playerToken`, sit/stand, starting stack                     | Not started |
 | 02  | [Single hand](phase-02-single-hand/plan.md)              | Pure engine: preflop → flop → turn → river → showdown                                     | Not started |
 | 03  | [All-ins & side pots](phase-03-all-ins-side-pots/plan.md) | Side pots, split pots, odd chip, multi-way all-ins                                       | Not started |
