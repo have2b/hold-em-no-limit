@@ -126,7 +126,8 @@ describe('hand end', () => {
 		h = play(h, { type: 'fold' }, { type: 'fold' });
 		expect(h.result).not.toBeNull();
 		expect(h.result!.shown).toEqual([]);
-		expect(h.result!.pots[0]).toMatchObject({ amount: 15, winners: [{ seat: 2, amount: 15 }] });
+		// BB's unmatched 5 is returned first, so the pot is SB 5 + BB 5.
+		expect(h.result!.pots[0]).toMatchObject({ amount: 10, winners: [{ seat: 2, amount: 10 }] });
 		expect([stackOf(h, 0), stackOf(h, 1), stackOf(h, 2)]).toEqual([100, 95, 105]);
 	});
 

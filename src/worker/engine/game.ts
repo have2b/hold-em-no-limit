@@ -1,6 +1,6 @@
 // Table-level game flow: who is dealt in, starting hands, routing actions, settling stacks.
 import type { Card } from './deck';
-import { applyAction, startHand, type Action, type HandState } from './hand';
+import { applyAction, foldPlayer, startHand, type Action, type HandState } from './hand';
 import { err, ok, type Player, type Result, type TableState } from './types';
 
 /** Pause after a hand so players can see what happened. */
@@ -57,14 +57,44 @@ export function act(state: TableState, playerId: string, action: Action): Result
 	return ok(settleIfDone({ ...state, hand: res.state }));
 }
 
-/** Once a hand has a result, copy final stacks back to the table. */
+/** Once a hand has a result, copy final stacks back and free seats of players who left. */
 function settleIfDone(table: TableState): TableState {
 	if (!table.hand?.result) return table;
 	const stacks = new Map(table.hand.players.map((p) => [p.playerId, p.stack]));
 	return {
 		...table,
-		players: table.players.map((p) => (stacks.has(p.id) ? { ...p, stack: stacks.get(p.id)! } : p))
+		players: table.players.map((p) => {
+			const stack = stacks.get(p.id) ?? p.stack;
+			return p.leaveAfterHand
+				? { ...p, stack, seat: null, leaveAfterHand: false }
+				: { ...p, stack };
+		})
 	};
+}
+
+/**
+ * Stand up. Mid-hand this folds the player immediately (even out of turn); their chips stay in
+ * the pot and the seat is freed when the hand ends. Also used for kicks.
+ */
+export function standUp(state: TableState, playerId: string): Result<TableState> {
+	const player = state.players.find((p) => p.id === playerId);
+	if (!player) return err('not_joined', 'Join the room first');
+	if (player.seat === null) return err('not_seated', 'You are not seated');
+
+	const dealt = handActive(state) && state.hand.players.find((p) => p.playerId === playerId);
+	if (!handActive(state) || !dealt) {
+		return ok({
+			...state,
+			players: state.players.map((p) => (p.id === playerId ? { ...p, seat: null } : p))
+		});
+	}
+	return ok(
+		settleIfDone({
+			...state,
+			hand: foldPlayer(state.hand, dealt.seat),
+			players: state.players.map((p) => (p.id === playerId ? { ...p, leaveAfterHand: true } : p))
+		})
+	);
 }
 
 /** Busted players reload to the starting stack between hands (play chips only). */

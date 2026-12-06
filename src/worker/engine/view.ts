@@ -2,6 +2,7 @@
 // Never copy tokens or the deck; hole cards only for their owner, or after a showdown reveal.
 import type { HandView, PlayerSummary, SeatView, TableView } from '../../shared/protocol';
 import { legalActions, potTotal } from './hand';
+import { buildPots } from './pots';
 import { MAX_SEATS, type TableState } from './types';
 
 export function viewFor(table: TableState, playerId: string): TableView {
@@ -49,6 +50,15 @@ export function viewFor(table: TableState, playerId: string): TableView {
 			toAct: hand.toAct,
 			currentBet: hand.currentBet,
 			pot: potTotal(hand),
+			pots: hand.result
+				? hand.result.pots.map((p) => ({ amount: p.amount, eligible: p.eligible.slice() }))
+				: buildPots(
+						hand.players.map((p) => ({
+							seat: p.seat,
+							committed: p.committedTotal - p.committedStreet,
+							folded: p.folded
+						}))
+					),
 			result: hand.result
 				? {
 						pots: hand.result.pots.map((p) => ({

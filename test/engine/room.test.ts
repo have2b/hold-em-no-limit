@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { join, sit, stand, updateSettings, validateSettings } from '../../src/worker/engine/room';
+import { standUp as stand } from '../../src/worker/engine/game';
+import { join, sit, updateSettings, validateSettings } from '../../src/worker/engine/room';
 import { DEFAULT_SETTINGS, newTable } from '../../src/worker/engine/types';
 import { expectErr, tableWith, unwrap } from './helpers';
 

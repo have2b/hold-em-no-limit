@@ -2,8 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { randomId } from '../shared/ids';
 import { isActionMsg, parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
 import { shuffledDeck } from './engine/deck';
-import { act, rebuy, scheduleNextHand, startNextHand } from './engine/game';
-import { join, setConnected, sit, stand, updateSettings } from './engine/room';
+import { act, rebuy, scheduleNextHand, standUp, startNextHand } from './engine/game';
+import { join, setConnected, sit, updateSettings } from './engine/room';
 import { newTable, type Result, type TableState } from './engine/types';
 import { viewFor } from './engine/view';
 
@@ -80,7 +80,7 @@ export class Table extends DurableObject<Env> {
 			case 'sit':
 				return sit(this.table, playerId, msg.seat);
 			case 'stand':
-				return stand(this.table, playerId);
+				return standUp(this.table, playerId);
 			case 'rebuy':
 				return rebuy(this.table, playerId);
 			case 'updateSettings':

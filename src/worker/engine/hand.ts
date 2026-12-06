@@ -191,7 +191,29 @@ export function startHand(opts: StartOptions): HandState {
 
 function canRaise(h: HandState, p: HandPlayer): boolean {
 	const toCall = h.currentBet - p.committedStreet;
-	return p.stack > toCall && othersCanAct(h, p);
+	return p.stack > toCall && othersCanAct(h, p) && reopened(h, p);
+}
+
+/**
+ * A short all-in raise does not reopen betting: a player who already acted may raise again
+ * only if the bet grew by at least a full raise since their last action (cumulative).
+ */
+function reopened(h: HandState, p: HandPlayer): boolean {
+	return p.facedBet === null || h.currentBet - p.facedBet >= h.minRaise;
+}
+
+/** Give back the part of a live player's top bet nobody matched. A folder's extra is dead money. */
+function returnUncalled(h: HandState): void {
+	const sorted = [...h.players].sort((a, b) => b.committedStreet - a.committedStreet);
+	const [top, second] = sorted;
+	if (!top || !second || top.folded) return;
+	const excess = top.committedStreet - second.committedStreet;
+	if (excess <= 0) return;
+	top.committedStreet -= excess;
+	top.committedTotal -= excess;
+	top.stack += excess;
+	top.allIn = false;
+	if (h.currentBet > second.committedStreet) h.currentBet = second.committedStreet;
 }
 
 export function legalActions(h: HandState, seat: number): LegalActions | null {
@@ -295,6 +317,24 @@ export function applyAction(state: HandState, action: SeatAction): Result<HandSt
 	return ok(h);
 }
 
+/**
+ * A player leaves (stand, disconnect kick, timeout) mid-hand: folded immediately, even out of
+ * turn. Their committed chips stay in the pot. If it was their turn, action moves on.
+ */
+export function foldPlayer(state: HandState, seat: number): HandState {
+	const p0 = state.players.find((p) => p.seat === seat);
+	if (state.result || !p0 || p0.folded) return state;
+	const h = structuredClone(state);
+	const p = bySeat(h, seat);
+	p.folded = true;
+	p.acted = true;
+	const actor = h.toAct === null ? null : bySeat(h, h.toAct);
+	if (h.toAct === seat || live(h).length === 1 || (actor && !needsAction(h, actor))) {
+		advance(h, h.toAct ?? seat);
+	}
+	return h;
+}
+
 // ---------- flow ----------
 
 function advance(h: HandState, fromSeat: number): void {
@@ -318,6 +358,7 @@ const NEXT: Record<Street, Street> = {
 
 function closeStreet(h: HandState): void {
 	h.toAct = null;
+	returnUncalled(h);
 	const actors = h.players.filter(canAct).length;
 	if (h.street === 'river' || actors <= 1) {
 		// No more betting possible: run out the board, then showdown.
@@ -343,6 +384,7 @@ function dealStreet(h: HandState): void {
 }
 
 function finishUncontested(h: HandState, winner: HandPlayer): void {
+	returnUncalled(h);
 	const amount = h.players.reduce((sum, p) => sum + p.committedTotal, 0);
 	winner.stack += amount;
 	h.toAct = null;

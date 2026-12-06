@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HandView, SeatView } from '../../src/shared/protocol';
 	import Card from './Card.svelte';
+	import Pots from './Pots.svelte';
 
 	let { hand, seats }: { hand: HandView; seats: (SeatView | null)[] } = $props();
 
@@ -9,9 +10,7 @@
 </script>
 
 <div class="flex flex-col items-center gap-2">
-	<div class="rounded-full bg-rail-900/70 px-3 py-1 text-sm font-semibold">
-		Pot {hand.pot.toLocaleString()}
-	</div>
+	<Pots {hand} />
 	<div class="flex min-h-16 gap-1.5">
 		{#each hand.board as card (card)}
 			<Card {card} />

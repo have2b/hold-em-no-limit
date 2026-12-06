@@ -19,6 +19,8 @@ export interface Player {
 	/** Chips behind, outside the current hand. */
 	stack: number;
 	connected: boolean;
+	/** Stood up / was removed mid-hand: seat is freed when the hand ends. */
+	leaveAfterHand?: boolean;
 }
 
 export interface TableState {

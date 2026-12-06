@@ -159,8 +159,12 @@
 					{/if}
 					<button
 						class="btn bg-rail-700"
-						disabled={handLive && !!me?.inHand}
-						onclick={() => conn.send({ type: 'stand' })}
+						onclick={() => {
+							const folds = handLive && me?.inHand && !me.folded;
+							if (!folds || confirm('Standing up now folds your hand. Continue?')) {
+								conn.send({ type: 'stand' });
+							}
+						}}
 					>
 						Stand up
 					</button>

@@ -12,7 +12,7 @@ Overview page: [`index.html`](index.html).
 | 00  | [Foundation](phase-00-foundation/plan.md)                | Replace SvelteKit scaffold with Vite SPA + Worker + Durable Object, palette, first deploy | Done        |
 | 01  | [Rooms & seats](phase-01-rooms-and-seats/plan.md)        | Create/join room, nickname, `playerToken`, sit/stand, starting stack                     | Done        |
 | 02  | [Single hand](phase-02-single-hand/plan.md)              | Pure engine: preflop → flop → turn → river → showdown                                     | Done        |
-| 03  | [All-ins & side pots](phase-03-all-ins-side-pots/plan.md) | Side pots, split pots, odd chip, multi-way all-ins                                       | Not started |
+| 03  | [All-ins & side pots](phase-03-all-ins-side-pots/plan.md) | Side pots, split pots, odd chip, multi-way all-ins                                       | Done        |
 | 04  | [Resilience & host](phase-04-resilience-host/plan.md)    | Persistence, reconnect, turn timeouts (Alarms), kick/pause                               | Not started |
 | 05  | [Polish](phase-05-polish/plan.md)                        | Post-MVP: chat, hand history, animations, sound                                          | Not started |
 

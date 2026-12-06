@@ -4,10 +4,11 @@ import {
 	SHOWDOWN_DELAY_MS,
 	act,
 	rebuy,
+	standUp,
 	scheduleNextHand,
 	startNextHand
 } from '../../src/worker/engine/game';
-import { join, sit, stand } from '../../src/worker/engine/room';
+import { join, sit } from '../../src/worker/engine/room';
 import type { TableState } from '../../src/worker/engine/types';
 import { expectErr, stackedDeck, tableWith, unwrap } from './helpers';
 
@@ -55,11 +56,24 @@ describe('game flow', () => {
 		expectErr(startNextHand(t, stackedDeck([])), 'hand_in_progress');
 	});
 
-	it('cannot stand while dealt in; can after the hand', () => {
-		let t = unwrap(startNextHand(seated(2), stackedDeck([])));
-		expectErr(stand(t, 'p0'), 'in_hand');
-		t = unwrap(act(t, `p${t.hand!.toAct! / 2}`, { type: 'fold' }));
-		expect(unwrap(stand(t, 'p0')).players[0]!.seat).toBeNull();
+	it('standing up mid-hand folds you and frees the seat after the hand', () => {
+		let t = unwrap(startNextHand(seated(3), stackedDeck([])));
+		// button seat 0 is UTG and to act; seat 2 (p1, SB) leaves out of turn
+		t = unwrap(standUp(t, 'p1'));
+		expect(t.hand!.players.find((p) => p.seat === 2)!.folded).toBe(true);
+		expect(t.players[1]!.seat).toBe(2); // still holds the seat during the hand
+		expect(t.hand!.toAct).toBe(0);
+		t = unwrap(act(t, 'p0', { type: 'fold' })); // BB wins
+		expect(t.hand!.result).not.toBeNull();
+		expect(t.players[1]).toMatchObject({ seat: null, stack: 995 });
+		expect(t.players[2]!.stack).toBe(1005);
+	});
+
+	it('leaving on your turn folds and moves the action', () => {
+		let t = unwrap(startNextHand(seated(3), stackedDeck([])));
+		t = unwrap(standUp(t, 'p0')); // UTG/button to act
+		expect(t.hand!.toAct).toBe(2);
+		expect(t.hand!.result).toBeNull();
 	});
 
 	it('rebuy only when busted and not in a hand', () => {

@@ -52,6 +52,8 @@ export interface HandView {
 	currentBet: number;
 	/** All chips committed this hand (including current-street bets). */
 	pot: number;
+	/** Main pot first, then side pots, from previous streets (current bets are on seats). */
+	pots: { amount: number; eligible: number[] }[];
 	result: { pots: PotView[]; shown: { seat: number; cards: Card[]; handName: string }[] } | null;
 }
 
