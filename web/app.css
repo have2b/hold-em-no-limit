@@ -42,6 +42,10 @@
 	@apply rounded-md px-4 py-2 font-semibold transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
+@utility field {
+	@apply rounded-md border-rail-900 bg-felt-900 text-cream-100 focus:border-brass-400 focus:ring-brass-400;
+}
+
 @layer components {
 	.felt {
 		background: radial-gradient(

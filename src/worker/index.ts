@@ -1,20 +1,20 @@
-export { Table } from './table';
+import { ROOM_ID_PATTERN } from '../shared/ids';
 
-const WS_ROUTE = /^\/ws\/([A-Za-z0-9_-]{16,64})$/;
+export { Table } from './table';
 
 export default {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
-		const match = WS_ROUTE.exec(url.pathname);
-		if (match) {
+		if (url.pathname.startsWith('/ws/')) {
+			const roomId = url.pathname.slice('/ws/'.length);
+			if (!ROOM_ID_PATTERN.test(roomId)) return new Response('Bad room id', { status: 400 });
 			if (request.headers.get('Upgrade') !== 'websocket') {
 				return new Response('Expected WebSocket upgrade', { status: 426 });
 			}
-			const roomId = match[1] ?? '';
 			const stub = env.TABLE.get(env.TABLE.idFromName(roomId));
 			return stub.fetch(request);
 		}
-		// `run_worker_first` only sends /ws/* here; anything else is an unknown route.
+		// `run_worker_first` only sends /ws/* here; anything else goes to the SPA.
 		return env.ASSETS.fetch(request);
 	}
 } satisfies ExportedHandler<Env>;

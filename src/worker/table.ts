@@ -1,30 +1,132 @@
 import { DurableObject } from 'cloudflare:workers';
-import { parseClientMsg, type ServerMsg } from '../shared/protocol';
+import { randomId } from '../shared/ids';
+import { parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
+import { join, setConnected, sit, stand, updateSettings } from './engine/room';
+import { newTable, type Result, type TableState } from './engine/types';
+import { viewFor } from './engine/view';
+
+interface Attachment {
+	playerId: string | null;
+}
+
+const STATE_KEY = 'table';
 
 export class Table extends DurableObject<Env> {
-	fetch(request: Request): Response {
-		const roomId = new URL(request.url).pathname.split('/').pop() ?? '';
+	private table: TableState = newTable();
+
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		// Runs on every wake-up from hibernation, so state must come from storage, not memory.
+		void ctx.blockConcurrencyWhile(async () => {
+			this.table = (await ctx.storage.get<TableState>(STATE_KEY)) ?? newTable();
+		});
+	}
+
+	fetch(): Response {
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		server.serializeAttachment({ roomId });
+		attach(server, { playerId: null });
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): void {
+	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		if (typeof raw !== 'string') return;
 		const msg = parseClientMsg(raw);
-		if (!msg) return;
-		if (msg.type === 'hello') {
-			const { roomId } = ws.deserializeAttachment() as { roomId: string };
-			send(ws, { type: 'welcome', roomId });
+		if (!msg) return send(ws, { type: 'error', code: 'bad_message', message: 'Bad message' });
+
+		if (msg.type === 'join') return this.onJoin(ws, msg);
+
+		const { playerId } = attachment(ws);
+		if (!playerId) return send(ws, { type: 'error', code: 'not_joined', message: 'Join first' });
+		await this.commit(ws, this.applyIntent(playerId, msg));
+	}
+
+	async webSocketClose(ws: WebSocket): Promise<void> {
+		const { playerId } = attachment(ws);
+		if (!playerId) return;
+		const stillOpen = this.ctx
+			.getWebSockets()
+			.some((other) => other !== ws && attachment(other).playerId === playerId);
+		if (stillOpen) return;
+		this.table = setConnected(this.table, playerId, false);
+		await this.save();
+		this.broadcast();
+	}
+
+	webSocketError(ws: WebSocket): Promise<void> {
+		return this.webSocketClose(ws);
+	}
+
+	private applyIntent(playerId: string, msg: Exclude<ClientMsg, { type: 'join' }>) {
+		switch (msg.type) {
+			case 'sit':
+				return sit(this.table, playerId, msg.seat);
+			case 'stand':
+				return stand(this.table, playerId);
+			case 'updateSettings':
+				return updateSettings(this.table, playerId, msg.settings);
 		}
 	}
 
-	webSocketClose(ws: WebSocket, code: number): void {
-		ws.close(code, 'closing');
+	private async onJoin(ws: WebSocket, msg: Extract<ClientMsg, { type: 'join' }>): Promise<void> {
+		const res = join(
+			this.table,
+			{
+				nickname: String(msg.nickname ?? ''),
+				token: typeof msg.playerToken === 'string' ? msg.playerToken : undefined,
+				settings: msg.settings
+			},
+			{ id: randomId(), token: randomId() }
+		);
+		if (!res.ok) return send(ws, { type: 'error', code: res.code, message: res.message });
+
+		const { table, player } = res.state;
+		this.table = table;
+		// One live socket per player: a new tab or reconnect replaces the old one.
+		for (const other of this.ctx.getWebSockets()) {
+			if (other !== ws && attachment(other).playerId === player.id) {
+				attach(other, { playerId: null });
+				other.close(4000, 'Replaced by a newer connection');
+			}
+		}
+		attach(ws, { playerId: player.id });
+		await this.save();
+		send(ws, { type: 'joined', playerId: player.id, playerToken: player.token });
+		this.broadcast();
+	}
+
+	private async commit(ws: WebSocket, res: Result<TableState>): Promise<void> {
+		if (!res.ok) return send(ws, { type: 'error', code: res.code, message: res.message });
+		this.table = res.state;
+		await this.save();
+		this.broadcast();
+	}
+
+	private save(): Promise<void> {
+		return this.ctx.storage.put(STATE_KEY, this.table);
+	}
+
+	/** One message per socket per state change; each socket gets its own redacted view. */
+	private broadcast(): void {
+		for (const ws of this.ctx.getWebSockets()) {
+			const { playerId } = attachment(ws);
+			if (playerId) send(ws, { type: 'state', view: viewFor(this.table, playerId) });
+		}
 	}
 }
 
+function attachment(ws: WebSocket): Attachment {
+	return (ws.deserializeAttachment() as Attachment | null) ?? { playerId: null };
+}
+
+function attach(ws: WebSocket, a: Attachment): void {
+	ws.serializeAttachment(a);
+}
+
 function send(ws: WebSocket, msg: ServerMsg): void {
-	ws.send(JSON.stringify(msg));
+	try {
+		ws.send(JSON.stringify(msg));
+	} catch {
+		// socket already closing
+	}
 }
