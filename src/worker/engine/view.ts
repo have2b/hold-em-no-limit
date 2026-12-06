@@ -51,6 +51,11 @@ export function viewFor(table: TableState, playerId: string): TableView {
 			toAct: hand.toAct,
 			currentBet: hand.currentBet,
 			pot: potTotal(hand),
+			actionNo: hand.log.length,
+			lastAction: (() => {
+				const last = hand.log.at(-1);
+				return last ? { seat: last.seat, type: last.type, to: last.to } : null;
+			})(),
 			pots: hand.result
 				? hand.result.pots.map((p) => ({ amount: p.amount, eligible: p.eligible.slice() }))
 				: buildPots(
@@ -87,6 +92,7 @@ export function viewFor(table: TableState, playerId: string): TableView {
 		seats,
 		players,
 		hand: handView,
+		chat: table.chat.map((c) => ({ ...c })),
 		nextHandAt: table.nextHandAt,
 		paused: table.paused,
 		turn:

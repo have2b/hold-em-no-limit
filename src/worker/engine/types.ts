@@ -1,4 +1,5 @@
 // Pure data types for one table. No Cloudflare imports anywhere in engine/.
+import type { ChatEntry } from './chat';
 import type { HandState } from './hand';
 
 export const MAX_SEATS = 9;
@@ -25,6 +26,7 @@ export interface Player {
 	sittingOut?: boolean;
 	/** Consecutive turn timeouts. */
 	timeouts?: number;
+	lastChatAt?: number;
 }
 
 /** Turn clock for the current decision. */
@@ -54,6 +56,10 @@ export interface TableState {
 	turn: TurnTimer | null;
 	/** Epoch ms of the last client intent; used for idle clean-up. */
 	lastActivityAt: number;
+	chat: ChatEntry[];
+	chatSeq: number;
+	/** Highest handNo already written to hand history. */
+	historyHandNo: number;
 }
 
 export type Result<T> = { ok: true; state: T } | { ok: false; code: string; message: string };
@@ -76,7 +82,10 @@ export function newTable(): TableState {
 		nextHandAt: null,
 		paused: false,
 		turn: null,
-		lastActivityAt: 0
+		lastActivityAt: 0,
+		chat: [],
+		chatSeq: 0,
+		historyHandNo: 0
 	};
 }
 

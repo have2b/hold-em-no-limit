@@ -1,6 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { randomId } from '../shared/ids';
-import { isActionMsg, parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
+import {
+	isActionMsg,
+	parseClientMsg,
+	type ClientMsg,
+	type HandHistoryEntry,
+	type ServerMsg
+} from '../shared/protocol';
 import { shuffledDeck } from './engine/deck';
 import {
 	IDLE_MS,
@@ -16,6 +22,8 @@ import {
 	startNextHand,
 	tick
 } from './engine/game';
+import { chat } from './engine/chat';
+import { HISTORY_KEEP, handRecord } from './engine/history';
 import { join, setConnected, sit, updateSettings } from './engine/room';
 import { newTable, type Result, type TableState } from './engine/types';
 import { viewFor } from './engine/view';
@@ -41,6 +49,7 @@ export class Table extends DurableObject<Env> {
 		void ctx.blockConcurrencyWhile(async () => {
 			const stored = await ctx.storage.get<TableState>(STATE_KEY);
 			this.table = stored ? migrate(stored) : newTable();
+			this.createHistoryTable();
 		});
 	}
 
@@ -60,6 +69,7 @@ export class Table extends DurableObject<Env> {
 
 		const { playerId } = attachment(ws);
 		if (!playerId) return send(ws, { type: 'error', code: 'not_joined', message: 'Join first' });
+		if (msg.type === 'getHistory') return send(ws, { type: 'history', hands: this.history() });
 		await this.commit(ws, this.applyIntent(playerId, msg, Date.now()));
 	}
 
@@ -89,6 +99,7 @@ export class Table extends DurableObject<Env> {
 				await this.ctx.storage.deleteAlarm();
 				await this.ctx.storage.deleteAll();
 				this.table = newTable();
+				this.createHistoryTable();
 				return;
 			}
 			t = { ...t, lastActivityAt: now }; // someone is still connected: keep the room
@@ -108,7 +119,7 @@ export class Table extends DurableObject<Env> {
 
 	private applyIntent(
 		playerId: string,
-		msg: Exclude<ClientMsg, { type: 'join' }>,
+		msg: Exclude<ClientMsg, { type: 'join' | 'getHistory' }>,
 		now: number
 	): Result<TableState> {
 		if (isActionMsg(msg)) return act(this.table, playerId, msg);
@@ -129,6 +140,8 @@ export class Table extends DurableObject<Env> {
 				return pause(this.table, playerId, now);
 			case 'resume':
 				return resume(this.table, playerId, now);
+			case 'chat':
+				return chat(this.table, playerId, msg.text, now);
 		}
 	}
 
@@ -169,6 +182,7 @@ export class Table extends DurableObject<Env> {
 	/** Persist, and point the single alarm at the earliest pending timer. */
 	private async save(now = Date.now()): Promise<void> {
 		this.table = tick(this.table, now);
+		this.recordHistory(now);
 		await this.ctx.storage.put(STATE_KEY, this.table);
 		const at = nextAlarm(this.table);
 		if ((await this.ctx.storage.getAlarm()) !== at) await this.ctx.storage.setAlarm(at);
@@ -181,6 +195,33 @@ export class Table extends DurableObject<Env> {
 			const { playerId } = attachment(ws);
 			if (playerId) send(ws, { type: 'state', view: viewFor(this.table, playerId), serverTime });
 		}
+	}
+
+	private createHistoryTable(): void {
+		this.ctx.storage.sql.exec(
+			'CREATE TABLE IF NOT EXISTS hands (hand_no INTEGER PRIMARY KEY, data TEXT NOT NULL)'
+		);
+	}
+
+	/** Append the finished hand once, keep the last HISTORY_KEEP. */
+	private recordHistory(now: number): void {
+		const record = handRecord(this.table, now);
+		if (!record || record.handNo <= this.table.historyHandNo) return;
+		const sql = this.ctx.storage.sql;
+		sql.exec(
+			'INSERT OR REPLACE INTO hands (hand_no, data) VALUES (?, ?)',
+			record.handNo,
+			JSON.stringify(record)
+		);
+		sql.exec('DELETE FROM hands WHERE hand_no <= ?', record.handNo - HISTORY_KEEP);
+		this.table = { ...this.table, historyHandNo: record.handNo };
+	}
+
+	private history(): HandHistoryEntry[] {
+		return this.ctx.storage.sql
+			.exec<{ data: string }>('SELECT data FROM hands ORDER BY hand_no DESC LIMIT 50')
+			.toArray()
+			.map((row) => JSON.parse(row.data) as HandHistoryEntry);
 	}
 
 	private allow(ws: WebSocket): boolean {
@@ -198,7 +239,9 @@ export class Table extends DurableObject<Env> {
 /** Fill in fields added after a room was first stored. */
 function migrate(stored: TableState): TableState {
 	const table = { ...newTable(), ...stored };
-	if (table.hand) table.hand = { ...table.hand, turnSeq: table.hand.turnSeq ?? 0 };
+	if (table.hand) {
+		table.hand = { ...table.hand, turnSeq: table.hand.turnSeq ?? 0, log: table.hand.log ?? [] };
+	}
 	return table;
 }
 

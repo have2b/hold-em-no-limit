@@ -1,4 +1,10 @@
-import type { ClientMsg, ServerMsg, SettingsView, TableView } from '../../src/shared/protocol';
+import type {
+	ClientMsg,
+	HandHistoryEntry,
+	ServerMsg,
+	SettingsView,
+	TableView
+} from '../../src/shared/protocol';
 import { storage } from './storage';
 
 type Status = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'replaced';
@@ -8,6 +14,7 @@ export class TableConnection {
 	view = $state<TableView | null>(null);
 	status = $state<Status>('idle');
 	error = $state<string | null>(null);
+	history = $state<HandHistoryEntry[] | null>(null);
 	/** serverTime - Date.now(), so countdowns use the server's clock. */
 	clockOffset = 0;
 
@@ -90,6 +97,9 @@ export class TableConnection {
 			case 'state':
 				this.clockOffset = msg.serverTime - Date.now();
 				this.view = msg.view;
+				break;
+			case 'history':
+				this.history = msg.hands;
 				break;
 			case 'error':
 				this.error = msg.message;

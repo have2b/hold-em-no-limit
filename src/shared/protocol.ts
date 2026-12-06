@@ -56,6 +56,9 @@ export interface HandView {
 	pot: number;
 	/** Main pot first, then side pots, from previous streets (current bets are on seats). */
 	pots: { amount: number; eligible: number[] }[];
+	/** Public log position + latest action, for "Bob raises to 40" and sounds. */
+	actionNo: number;
+	lastAction: { seat: number; type: HandHistoryEntry['log'][number]['type']; to: number } | null;
 	result: { pots: PotView[]; shown: { seat: number; cards: Card[]; handName: string }[] } | null;
 }
 
@@ -68,6 +71,35 @@ export interface LegalActions {
 	raise: { min: number; max: number } | null;
 	/** Street total after going all-in; 0 = not allowed. */
 	allIn: number;
+}
+
+export interface ChatView {
+	id: number;
+	playerId: string;
+	nickname: string;
+	/** Plain text. Render as text, never as HTML. */
+	text: string;
+	at: number;
+}
+
+/** One finished hand. Only hole cards shown at showdown are included. */
+export interface HandHistoryEntry {
+	handNo: number;
+	endedAt: number;
+	smallBlind: number;
+	bigBlind: number;
+	buttonSeat: number;
+	players: { seat: number; nickname: string; startStack: number; endStack: number }[];
+	board: Card[];
+	log: {
+		street: Street;
+		seat: number;
+		type: ActionMsg['type'] | 'sb' | 'bb' | 'leave';
+		added: number;
+		to: number;
+	}[];
+	shown: { seat: number; cards: Card[]; handName: string }[];
+	pots: PotView[];
 }
 
 /** Everything one client is allowed to see. Built only by `viewFor` on the server. */
@@ -89,6 +121,8 @@ export interface TableView {
 	paused: boolean;
 	/** Turn clock for the player to act. `deadline` is server epoch ms (null while paused). */
 	turn: { seat: number; deadline: number | null; remainingMs: number | null } | null;
+	/** Last messages, oldest first. */
+	chat: ChatView[];
 }
 
 export type ActionMsg =
@@ -109,12 +143,15 @@ export type ClientMsg =
 	| { type: 'kick'; playerId: string }
 	| { type: 'pause' }
 	| { type: 'resume' }
+	| { type: 'chat'; text: string }
+	| { type: 'getHistory' }
 	| ActionMsg;
 
 export type ServerMsg =
 	| { type: 'joined'; playerId: string; playerToken: string }
 	/** `serverTime` lets clients correct for clock skew when rendering countdowns. */
 	| { type: 'state'; view: TableView; serverTime: number }
+	| { type: 'history'; hands: HandHistoryEntry[] }
 	| { type: 'error'; code: string; message: string };
 
 export const ACTION_TYPES = new Set<string>(['fold', 'check', 'call', 'bet', 'raise', 'allIn']);
@@ -128,6 +165,8 @@ const CLIENT_TYPES = new Set<string>([
 	'kick',
 	'pause',
 	'resume',
+	'chat',
+	'getHistory',
 	...ACTION_TYPES
 ]);
 

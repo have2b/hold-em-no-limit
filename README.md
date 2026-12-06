@@ -2,6 +2,15 @@
 
 Play-chips-only Texas Hold'em for 2–9 friends. Cloudflare Workers + Durable Objects (WebSocket Hibernation), Svelte 5 SPA.
 
+## Features
+
+- Create a room, share the secret link, join with a nickname, sit at one of 9 seats.
+- Full No-Limit Hold'em: blinds, min-raise, all-ins, side pots, split pots, odd chips.
+- Reconnect to the same seat (token in `localStorage`), turn timer with auto-check/fold, sit-out.
+- Host: settings, pause/resume, kick.
+- Chat, hand history (last 100 hands, only shown cards), sounds (mute toggle), animations
+  (respect `prefers-reduced-motion`), portrait phone layout.
+
 ## Develop
 
 ```sh

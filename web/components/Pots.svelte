@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { HandView } from '../../src/shared/protocol';
+	import ChipStack from './ChipStack.svelte';
 
 	let { hand }: { hand: HandView } = $props();
 
@@ -9,7 +10,7 @@
 <div class="flex flex-wrap justify-center gap-1.5 text-sm">
 	{#if hand.pots.length <= 1}
 		<div class="rounded-full bg-rail-900/70 px-3 py-1 font-semibold">
-			Pot {hand.pot.toLocaleString()}
+			Pot <ChipStack amount={hand.pot} />
 		</div>
 	{:else}
 		{#each hand.pots as pot, i (i)}
@@ -20,7 +21,7 @@
 				]}
 			>
 				{label(i)}
-				{pot.amount.toLocaleString()}
+				<ChipStack amount={pot.amount} />
 			</div>
 		{/each}
 	{/if}

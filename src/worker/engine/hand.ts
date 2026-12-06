@@ -35,6 +35,17 @@ export interface HandResult {
 	shown: { seat: number; cards: Card[]; handName: string }[];
 }
 
+/** One line of the hand log, used for hand history. */
+export interface LogEntry {
+	street: Street;
+	seat: number;
+	type: Action['type'] | 'sb' | 'bb' | 'leave';
+	/** Chips put in by this action. */
+	added: number;
+	/** Player's street total after the action. */
+	to: number;
+}
+
 export interface HandState {
 	handNo: number;
 	smallBlind: number;
@@ -58,6 +69,7 @@ export interface HandState {
 	lastAggressor: number | null;
 	/** Non-null once the hand is over. */
 	result: HandResult | null;
+	log: LogEntry[];
 }
 
 export type Action =
@@ -173,7 +185,8 @@ export function startHand(opts: StartOptions): HandState {
 		currentBet: opts.bigBlind,
 		minRaise: opts.bigBlind,
 		lastAggressor: null,
-		result: null
+		result: null,
+		log: []
 	};
 
 	// Deal one card at a time starting left of the button.
@@ -185,6 +198,8 @@ export function startHand(opts: StartOptions): HandState {
 	const bb = bySeat(h, bbSeat);
 	put(sb, Math.min(opts.smallBlind, sb.stack));
 	put(bb, Math.min(opts.bigBlind, bb.stack));
+	log(h, sb, 'sb', sb.committedStreet);
+	log(h, bb, 'bb', bb.committedStreet);
 
 	advance(h, bbSeat);
 	return h;
@@ -316,6 +331,12 @@ export function applyAction(state: HandState, action: SeatAction): Result<HandSt
 
 	p.acted = true;
 	p.facedBet = h.currentBet;
+	log(
+		h,
+		p,
+		action.type,
+		p.committedTotal - state.players.find((x) => x.seat === p.seat)!.committedTotal
+	);
 	advance(h, p.seat);
 	return ok(h);
 }
@@ -331,11 +352,16 @@ export function foldPlayer(state: HandState, seat: number): HandState {
 	const p = bySeat(h, seat);
 	p.folded = true;
 	p.acted = true;
+	log(h, p, 'leave', 0);
 	const actor = h.toAct === null ? null : bySeat(h, h.toAct);
 	if (h.toAct === seat || live(h).length === 1 || (actor && !needsAction(h, actor))) {
 		advance(h, h.toAct ?? seat);
 	}
 	return h;
+}
+
+function log(h: HandState, p: HandPlayer, type: LogEntry['type'], added: number): void {
+	h.log.push({ street: h.street, seat: p.seat, type, added, to: p.committedStreet });
 }
 
 // ---------- flow ----------

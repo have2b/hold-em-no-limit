@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { fly, scale } from 'svelte/transition';
 	import type { SeatView } from '../../src/shared/protocol';
+	import { ms } from '../lib/motion';
 	import Card from './Card.svelte';
+	import ChipStack from './ChipStack.svelte';
 
 	let {
 		seat,
@@ -10,6 +13,7 @@
 		isButton,
 		isTurn,
 		timeLeft,
+		winner = false,
 		onsit
 	}: {
 		seat: SeatView | null;
@@ -20,6 +24,7 @@
 		isTurn: boolean;
 		/** 0..1 of the turn clock left, null = no clock shown. */
 		timeLeft: number | null;
+		winner?: boolean;
 		onsit: (seat: number) => void;
 	} = $props();
 </script>
@@ -28,15 +33,24 @@
 	<div class="flex flex-col items-center gap-1">
 		<div class={['flex gap-0.5', seat.folded && 'opacity-40']}>
 			{#if seat.cards}
-				{#each seat.cards as card (card)}<Card {card} small={!isYou} />{/each}
+				{#each seat.cards as card, i (card)}
+					<div in:fly={{ y: -30, duration: ms(250), delay: ms(i * 80) }}>
+						<Card {card} small={!isYou} />
+					</div>
+				{/each}
 			{:else if seat.hasCards}
-				<Card card={null} small /><Card card={null} small />
+				{#each [0, 1] as i (i)}
+					<div in:fly={{ y: -30, duration: ms(250), delay: ms(i * 80) }}>
+						<Card card={null} small />
+					</div>
+				{/each}
 			{/if}
 		</div>
 		<div
 			class={[
 				'panel relative min-w-28 rounded-xl px-3 py-1.5 text-center',
 				isTurn && 'turn-glow',
+				winner && 'ring-2 ring-chip-green',
 				isYou && !isTurn && 'ring-1 ring-brass-400',
 				(!seat.connected || seat.folded) && 'opacity-60'
 			]}
@@ -70,9 +84,10 @@
 		</div>
 		{#if seat.bet > 0}
 			<div
-				class="rounded-full border border-brass-400 bg-chip-black px-2 text-xs font-semibold text-cream-100"
+				class="rounded-full bg-rail-900/80 px-2 py-0.5 text-xs font-semibold text-cream-100"
+				in:scale={{ duration: ms(150) }}
 			>
-				{seat.bet.toLocaleString()}
+				<ChipStack amount={seat.bet} />
 			</div>
 		{/if}
 	</div>
