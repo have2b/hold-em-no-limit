@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Phase 04 — Resilience, Timeouts &amp; Host Controls</title>
+		<link rel="stylesheet" href="../plan.css" />
+	</head>
+	<body>
+		<header class="rail">
+			<a href="../index.html">← All phases</a>
+			<h1>Phase 04 — Resilience, Timeouts &amp; Host Controls</h1>
+			<span class="chip black">Not started</span>
+		</header>
+		<main>
+<!-- Mirrors plan.md in this folder. plan.md is the source of truth. -->
+
+<section class="panel" id="goal">
+<h2>Goal</h2>
+<p>Tables survive hibernation and restarts, players reconnect to their seat, slow players time out, and the host can kick and pause. Stay well inside Free plan limits.</p>
+</section>
+<section class="panel" id="scope">
+<h2>Scope</h2>
+<p><strong>In</strong></p>
+<ul><li>Persist table + hand state with <code>ctx.storage</code>.</li><li>Reconnect with <code>playerToken</code>.</li><li>Turn timer with Durable Object Alarms.</li><li>Host: kick, pause/resume.</li><li>Request budget review.</li></ul>
+<p><strong>Out</strong></p>
+<ul><li>Host transfer if host leaves (nice-to-have, add if trivial).</li></ul>
+</section>
+<section class="panel" id="tasks">
+<h2>Tasks</h2>
+<ul class="tasks"><li>Persistence: after every accepted action, write the full <code>TableState</code> (it is small) via <code>ctx.storage.put('state', state)</code> (KV API on SQLite-backed storage). On constructor, load it inside <code>ctx.blockConcurrencyWhile</code>.</li><li>Deck and hole cards are persisted too (server-only storage; never sent).</li><li>Hibernation: WebSocket → player mapping via <code>serializeAttachment</code> / <code>deserializeAttachment</code>; rebuild on wake with <code>ctx.getWebSockets()</code>.</li><li>Reconnect: <code>join { playerToken }</code> with a known token → reattach to same player and seat, send fresh <code>state</code>. Old socket for the same player is closed.</li><li>Disconnected player keeps seat; their turns are handled by the timer.</li><li>Turn timer:<ul><li>On each new <code>toActSeat</code>, set <code>deadline = now + turnSeconds</code> in state and <code>ctx.storage.setAlarm(deadline)</code>.</li><li><code>alarm()</code>: if the same player is still to act and deadline passed → auto-<code>check</code> if legal, else auto-<code>fold</code>.</li><li>Store a <code>turnId</code> so stale alarms are ignored.</li><li>Client renders countdown from <code>deadline</code>; no tick messages.</li></ul></li><li>Sit-out: after N consecutive timeouts, mark player sitting out (skipped when dealing).</li><li>Host controls: <code>kick { playerId }</code> (uses leave path from phase 03), <code>pause</code> / <code>resume</code> (pause between hands; mid-hand pause freezes the timer).</li><li>Budget: count messages per hand (1 intent in + 1 broadcast per player per change). 6 players × ~20 state changes ≈ 140 messages/hand → ~700 hands/day max. Document it; add per-socket rate limit (e.g. 5 msgs/s) for abuse.</li><li>Clean-up: alarm deletes state for rooms idle &gt; 24 h.</li></ul>
+</section>
+<section class="panel" id="files">
+<h2>Files</h2>
+<ul><li><code>src/worker/table.ts</code> (storage, alarms, reconnect)</li><li><code>src/worker/engine/timeout.ts</code> (pure: <code>timeoutAction(state) -&gt; Action</code>)</li><li><code>src/shared/protocol.ts</code> (<code>kick</code>, <code>pause</code>, <code>resume</code>, <code>deadline</code> in view)</li><li><code>web/components/TurnTimer.svelte</code>, <code>HostMenu.svelte</code></li></ul>
+</section>
+<section class="panel" id="tests">
+<h2>Tests</h2>
+<ul><li><code>timeoutAction</code>: check when legal, fold when facing a bet.</li><li>Stale <code>turnId</code> alarm → no-op (engine-level test of the guard).</li><li>Kick on turn = fold + advance; kick off turn = folded at next decision.</li><li>Pause blocks new hand start.</li><li>Manual: deploy, start hand, close tab, reopen → same seat &amp; cards. Wait for timeout → auto-fold visible to others.</li></ul>
+</section>
+<section class="panel" id="done-when">
+<h2>Done when</h2>
+<ul><li>A redeploy mid-hand doesn't lose the hand.</li><li>Timeouts work while all sockets are hibernated.</li><li>Host kick and pause work from the UI.</li></ul>
+</section>
+<section class="panel" id="risks-notes">
+<h2>Risks &amp; notes</h2>
+<ul><li>Only one alarm per Durable Object: the turn timer and the idle clean-up must share it (store both deadlines, schedule the earlier).</li><li><em>(Verify Hibernation API details — <code>ctx.acceptWebSocket</code>, <code>getWebSockets</code>, <code>serializeAttachment</code>, <code>setWebSocketAutoResponse</code> — against current docs at implementation time.)</em></li></ul>
+</section>
+		</main>
+		<footer>Play chips only. No real money.</footer>
+	</body>
+</html>

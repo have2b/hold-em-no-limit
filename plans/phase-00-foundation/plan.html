@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Phase 00 — Foundation</title>
+		<link rel="stylesheet" href="../plan.css" />
+	</head>
+	<body>
+		<header class="rail">
+			<a href="../index.html">← All phases</a>
+			<h1>Phase 00 — Foundation</h1>
+			<span class="chip black">Not started</span>
+		</header>
+		<main>
+<!-- Mirrors plan.md in this folder. plan.md is the source of truth. -->
+<section class="panel" id="palette-preview">
+<h2>Palette preview</h2>
+<p class="muted">Rendered from the tokens in the Color system section below.</p>
+<div class="table-preview" role="img" aria-label="Mock poker table using the palette">
+	<div class="felt">
+		<div class="cards">
+			<div class="card black">A♠</div>
+			<div class="card red">K♥</div>
+			<div class="card red">7♦</div>
+			<div class="card black">7♣</div>
+			<div class="card black">2♠</div>
+		</div>
+		<div class="chips">
+			<div class="chip-disc" style="background: var(--chip-white)"></div>
+			<div class="chip-disc" style="background: var(--chip-red)"></div>
+			<div class="chip-disc" style="background: var(--chip-blue)"></div>
+			<div class="chip-disc" style="background: var(--chip-green)"></div>
+			<div class="chip-disc" style="background: var(--chip-black)"></div>
+			<div class="chip-disc" style="background: var(--chip-purple)"></div>
+		</div>
+		<div class="pot">Pot 1,250</div>
+	</div>
+	<div class="dealer-btn">D</div>
+</div>
+<p style="text-align: center"><span class="seat-active">Your turn — 18s</span></p>
+<div class="actions">
+	<button class="btn fold" type="button">Fold</button>
+	<button class="btn call" type="button">Call 200</button>
+	<button class="btn raise" type="button">Raise to 600</button>
+	<button class="btn allin" type="button">All-in</button>
+</div>
+<h3>Swatches</h3>
+<div class="swatches">
+	<div class="swatch"><div class="color" style="background: var(--felt-900)"></div><div class="meta"><code>--felt-900</code><br />#06331F</div></div>
+	<div class="swatch"><div class="color" style="background: var(--felt-700)"></div><div class="meta"><code>--felt-700</code><br />#0B5233</div></div>
+	<div class="swatch"><div class="color" style="background: var(--felt-500)"></div><div class="meta"><code>--felt-500</code><br />#11734A</div></div>
+	<div class="swatch"><div class="color" style="background: var(--rail-900)"></div><div class="meta"><code>--rail-900</code><br />#2A170E</div></div>
+	<div class="swatch"><div class="color" style="background: var(--rail-700)"></div><div class="meta"><code>--rail-700</code><br />#4A2A1A</div></div>
+	<div class="swatch"><div class="color" style="background: var(--brass-400)"></div><div class="meta"><code>--brass-400</code><br />#C9A24A</div></div>
+	<div class="swatch"><div class="color" style="background: var(--cream-100)"></div><div class="meta"><code>--cream-100</code><br />#F3EBD3</div></div>
+	<div class="swatch"><div class="color" style="background: var(--cream-300)"></div><div class="meta"><code>--cream-300</code><br />#CFC4A4</div></div>
+	<div class="swatch"><div class="color" style="background: var(--card-face)"></div><div class="meta"><code>--card-face</code><br />#FAF7F0</div></div>
+	<div class="swatch"><div class="color" style="background: var(--suit-red)"></div><div class="meta"><code>--suit-red</code><br />#C62828</div></div>
+	<div class="swatch"><div class="color" style="background: var(--suit-black)"></div><div class="meta"><code>--suit-black</code><br />#141414</div></div>
+	<div class="swatch"><div class="color" style="background: var(--chip-white)"></div><div class="meta"><code>--chip-white</code><br />#ECE8DC</div></div>
+	<div class="swatch"><div class="color" style="background: var(--chip-red)"></div><div class="meta"><code>--chip-red</code><br />#B3261E</div></div>
+	<div class="swatch"><div class="color" style="background: var(--chip-blue)"></div><div class="meta"><code>--chip-blue</code><br />#1F4E9C</div></div>
+	<div class="swatch"><div class="color" style="background: var(--chip-green)"></div><div class="meta"><code>--chip-green</code><br />#2A7330</div></div>
+	<div class="swatch"><div class="color" style="background: var(--chip-black)"></div><div class="meta"><code>--chip-black</code><br />#1A1A1A</div></div>
+	<div class="swatch"><div class="color" style="background: var(--chip-purple)"></div><div class="meta"><code>--chip-purple</code><br />#6A3D9A</div></div>
+</div>
+</section>
+
+<section class="panel" id="goal">
+<h2>Goal</h2>
+<p>Turn the current scaffold into the stack from <code>CLAUDE.md</code>: Svelte 5 SPA built by Vite, served as static assets by a single Cloudflare Worker that routes <code>/ws/:roomId</code> to a <code>Table</code> Durable Object. Lock in the color system. Ship a "hello table" with <code>wrangler deploy</code>.</p>
+</section>
+<section class="panel" id="current-state-why-this-phase-exists">
+<h2>Current state (why this phase exists)</h2>
+<p>The repo was generated as a <strong>SvelteKit library</strong> (<code>@sveltejs/kit</code>, <code>adapter-auto</code>, <code>svelte-package</code>, <code>publint</code>, <code>src/routes/*</code>, <code>src/app.html</code>). <code>CLAUDE.md</code> says plain SPA, <strong>not</strong> SvelteKit. Converting now is cheap; converting after game code exists is not.</p>
+</section>
+<section class="panel" id="scope">
+<h2>Scope</h2>
+<p><strong>In</strong></p>
+<ul><li>Remove SvelteKit and library-packaging pieces.</li><li>Vite + Svelte 5 (runes) SPA in <code>web/</code>.</li><li>Worker entry, <code>Table</code> Durable Object skeleton, <code>wrangler.jsonc</code>.</li><li><code>src/shared/protocol.ts</code> with a first message type.</li><li>Vitest split: node project for <code>test/</code> (engine), browser project for components (optional).</li><li>Color tokens (CSS variables + Tailwind <code>@theme</code>).</li><li>First deploy.</li></ul>
+<p><strong>Out</strong></p>
+<ul><li>Any game logic (phase 02).</li><li>Rooms/seats (phase 01).</li></ul>
+</section>
+<section class="panel" id="tasks">
+<h2>Tasks</h2>
+<ul class="tasks"><li>Remove deps: <code>@sveltejs/kit</code>, <code>@sveltejs/adapter-auto</code>, <code>@sveltejs/package</code>, <code>@sveltejs/enhanced-img</code>, <code>publint</code>.</li><li>Remove <code>package.json</code> library fields: <code>files</code>, <code>types</code>, <code>svelte</code>, <code>exports</code>, <code>peerDependencies</code>, <code>sideEffects</code>, <code>prepack</code>, <code>prepare</code> (<code>svelte-kit sync</code>).</li><li>Delete <code>src/routes/</code>, <code>src/app.html</code>, <code>src/app.d.ts</code>, <code>src/lib/vitest-examples/</code>.</li><li>Create <code>web/index.html</code>, <code>web/main.ts</code>, <code>web/App.svelte</code>, <code>web/app.css</code>.</li><li><code>vite.config.ts</code>: <code>root: 'web'</code>, <code>build.outDir: '../dist'</code>, plugins <code>svelte()</code> (from <code>@sveltejs/vite-plugin-svelte</code>) + <code>tailwindcss()</code>; keep runes forced on.</li><li>Add <code>wrangler</code> and <code>@cloudflare/workers-types</code> (or generated types via <code>wrangler types</code>) as dev deps.</li><li>Dev loop: prefer <code>@cloudflare/vite-plugin</code> so <code>vite dev</code> runs the Worker + DO in workerd. Fallback: <code>wrangler dev</code> on :8787 + Vite proxy for <code>/ws</code>. <em>(Verify current plugin API before wiring — it has changed between versions.)</em></li><li><code>src/worker/index.ts</code>: match <code>/ws/:roomId</code>, require <code>Upgrade: websocket</code>, forward to <code>env.TABLE.get(env.TABLE.idFromName(roomId))</code>; everything else falls through to assets.</li><li><code>src/worker/table.ts</code>: <code>Table extends DurableObject</code>; <code>fetch</code> creates <code>WebSocketPair</code>, calls <code>this.ctx.acceptWebSocket(server)</code>; stub <code>webSocketMessage</code> / <code>webSocketClose</code>.</li><li><code>src/shared/protocol.ts</code>: <code>ClientMsg</code> / <code>ServerMsg</code> discriminated unions on <code>type</code>; start with <code>hello</code> / <code>welcome</code>.</li><li><code>wrangler.jsonc</code> (below).</li><li>Color tokens in <code>web/app.css</code> (below).</li><li>Scripts: <code>dev</code>, <code>build</code>, <code>deploy</code> (<code>vite build &amp;&amp; wrangler deploy</code>), <code>test</code> (<code>vitest</code>), <code>check</code> (<code>svelte-check</code> + <code>tsc</code>).</li><li>First <code>wrangler deploy</code>; open the <code>*.workers.dev</code> URL, see the felt page, connect a WebSocket, get <code>welcome</code>.</li></ul>
+<h3 id="draft-wrangler-jsonc">Draft <code>wrangler.jsonc</code></h3>
+<pre><code class="language-jsonc">{
+	"name": "hold-em-no-limit",
+	"main": "src/worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/ws/*"]
+	},
+	"durable_objects": {
+		"bindings": [{ "name": "TABLE", "class_name": "Table" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }]
+}</code></pre>
+<p><code>new_sqlite_classes</code> is required: the Free plan only allows SQLite-backed Durable Objects. <em>(Confirm <code>run_worker_first</code> array syntax against current Wrangler docs.)</em></p>
+</section>
+<section class="panel" id="containerization-decision">
+<h2>Containerization decision</h2>
+<p><strong>Decision: do not containerize.</strong></p>
+<table><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td>Does Workers deploy use Docker?</td><td>No. <code>wrangler deploy</code> bundles TS into JS and uploads it. Code runs in V8 isolates, not containers.</td></tr><tr><td>What about Cloudflare Containers?</td><td>It exists, but targets non-JS workloads and needs the Workers <strong>Paid</strong> plan (verify current pricing). Breaks the "free hosting" rule.</td></tr><tr><td>Local dev parity?</td><td><code>wrangler dev</code> / the Cloudflare Vite plugin run the real <code>workerd</code> runtime locally, including Durable Objects, SQLite storage and Alarms.</td></tr><tr><td>Reproducible toolchain?</td><td><code>bun.lock</code> pins deps. Add <code>"engines"</code> + <code>.nvmrc</code>/<code>.bun-version</code> if needed. Good enough for a friends project.</td></tr><tr><td>Ever?</td><td>Only a <code>.devcontainer</code> if a contributor's machine can't run Bun/Wrangler. Not part of MVP.</td></tr></tbody></table>
+<p>A Dockerfile would add a build step and an image nobody deploys. Skip it.</p>
+</section>
+<section class="panel" id="color-system">
+<h2>Color system</h2>
+<p>Inspired by a real card room: green baize felt under a spotlight, mahogany rail, brass trim, clay chips, ivory cards. No flat grey "SaaS" palette and <strong>no linear gradients</strong>. The only gradient is a radial one on the felt, imitating a lamp over the table.</p>
+<h3 id="tokens">Tokens</h3>
+<table><thead><tr><th>Token</th><th>Hex</th><th>Use</th></tr></thead><tbody><tr><td><code>--felt-900</code></td><td><code>#06331F</code></td><td>Page background, outer felt edge</td></tr><tr><td><code>--felt-700</code></td><td><code>#0B5233</code></td><td>Felt mid tone</td></tr><tr><td><code>--felt-500</code></td><td><code>#11734A</code></td><td>Felt center (radial highlight)</td></tr><tr><td><code>--rail-900</code></td><td><code>#2A170E</code></td><td>Rail shadow, header, code blocks</td></tr><tr><td><code>--rail-700</code></td><td><code>#4A2A1A</code></td><td>Mahogany rail, panels, seat plates</td></tr><tr><td><code>--brass-400</code></td><td><code>#C9A24A</code></td><td>Rail trim, dealer-button ring, focus ring, Bet/Raise</td></tr><tr><td><code>--cream-100</code></td><td><code>#F3EBD3</code></td><td>Primary text</td></tr><tr><td><code>--cream-300</code></td><td><code>#CFC4A4</code></td><td>Secondary text</td></tr><tr><td><code>--card-face</code></td><td><code>#FAF7F0</code></td><td>Card face, dealer button</td></tr><tr><td><code>--suit-red</code></td><td><code>#C62828</code></td><td>Hearts, diamonds</td></tr><tr><td><code>--suit-black</code></td><td><code>#141414</code></td><td>Spades, clubs</td></tr><tr><td><code>--chip-white</code></td><td><code>#ECE8DC</code></td><td>Chip denomination 1</td></tr><tr><td><code>--chip-red</code></td><td><code>#B3261E</code></td><td>Chip 5, Fold button, errors</td></tr><tr><td><code>--chip-blue</code></td><td><code>#1F4E9C</code></td><td>Chip 10, info</td></tr><tr><td><code>--chip-green</code></td><td><code>#2A7330</code></td><td>Chip 25, Check/Call button</td></tr><tr><td><code>--chip-black</code></td><td><code>#1A1A1A</code></td><td>Chip 100, All-in button</td></tr><tr><td><code>--chip-purple</code></td><td><code>#6A3D9A</code></td><td>Chip 500</td></tr></tbody></table>
+<h3 id="usage-rules">Usage rules</h3>
+<ul><li>Felt: <code>radial-gradient(ellipse at 50% 30%, var(--felt-500), var(--felt-700) 55%, var(--felt-900))</code>.</li><li>Rail and panels: solid <code>--rail-700</code>, 1px <code>--brass-400</code> border, 3px inset <code>--rail-900</code> shadow.</li><li>Buttons map to chips: <strong>Fold</strong> red, <strong>Check/Call</strong> green, <strong>Bet/Raise</strong> brass with <code>--rail-900</code> text, <strong>All-in</strong> black with brass ring.</li><li>Active seat (whose turn): brass ring + soft brass glow.</li><li>Cards: <code>--card-face</code> background, suit colors above.</li></ul>
+<h3 id="contrast-wcag-aa-4-5-1-for-normal-text-measured">Contrast (WCAG AA ≥ 4.5:1 for normal text, measured)</h3>
+<table><thead><tr><th>Pair</th><th>Ratio</th></tr></thead><tbody><tr><td><code>cream-100</code> on <code>felt-500</code></td><td>4.93</td></tr><tr><td><code>cream-100</code> on <code>felt-900</code></td><td>11.75</td></tr><tr><td><code>cream-100</code> on <code>rail-700</code></td><td>10.77</td></tr><tr><td><code>cream-100</code> on <code>chip-red</code></td><td>5.49</td></tr><tr><td><code>cream-100</code> on <code>chip-green</code></td><td>4.91</td></tr><tr><td><code>rail-900</code> on <code>brass-400</code></td><td>7.13</td></tr><tr><td><code>suit-red</code> on <code>card-face</code></td><td>5.25</td></tr></tbody></table>
+<p>Do <strong>not</strong> use <code>cream-300</code> on <code>felt-500</code> (3.38) or cream text on brass (2.02).</p>
+<h3 id="wiring-in-code">Wiring in code</h3>
+<pre><code class="language-css">/* web/app.css */
+@import 'tailwindcss';
+
+@theme {
+	--color-felt-900: #06331f;
+	--color-felt-700: #0b5233;
+	--color-felt-500: #11734a;
+	--color-rail-900: #2a170e;
+	--color-rail-700: #4a2a1a;
+	--color-brass-400: #c9a24a;
+	--color-cream-100: #f3ebd3;
+	--color-cream-300: #cfc4a4;
+	--color-card-face: #faf7f0;
+	--color-suit-red: #c62828;
+	--color-suit-black: #141414;
+	--color-chip-white: #ece8dc;
+	--color-chip-red: #b3261e;
+	--color-chip-blue: #1f4e9c;
+	--color-chip-green: #2a7330;
+	--color-chip-black: #1a1a1a;
+	--color-chip-purple: #6a3d9a;
+}</code></pre>
+<p>This gives Tailwind utilities like <code>bg-felt-700</code>, <code>text-cream-100</code>, <code>ring-brass-400</code>.</p>
+</section>
+<section class="panel" id="files">
+<h2>Files</h2>
+<ul><li><code>package.json</code>, <code>vite.config.ts</code>, <code>tsconfig.json</code>, <code>wrangler.jsonc</code> (new)</li><li><code>web/index.html</code>, <code>web/main.ts</code>, <code>web/App.svelte</code>, <code>web/app.css</code></li><li><code>src/worker/index.ts</code>, <code>src/worker/table.ts</code></li><li><code>src/shared/protocol.ts</code></li><li>Remove: <code>src/routes/</code>, <code>src/app.html</code>, <code>src/app.d.ts</code>, <code>src/lib/</code></li></ul>
+</section>
+<section class="panel" id="tests">
+<h2>Tests</h2>
+<ul><li><code>test/smoke.test.ts</code> (node env) proves the Vitest setup runs.</li><li>Manual: WebSocket round-trip <code>hello</code> → <code>welcome</code> locally and on <code>workers.dev</code>.</li></ul>
+</section>
+<section class="panel" id="done-when">
+<h2>Done when</h2>
+<ul><li><code>bun run build</code> emits <code>dist/</code> with no SvelteKit output.</li><li><code>bun run deploy</code> succeeds on the Free plan.</li><li>Deployed page shows the felt background and a working WebSocket echo.</li><li>No <code>linear-gradient</code> in <code>web/</code>.</li></ul>
+</section>
+<section class="panel" id="risks-notes">
+<h2>Risks &amp; notes</h2>
+<ul><li>Cloudflare tooling moves fast: re-check <code>@cloudflare/vite-plugin</code>, <code>run_worker_first</code> and <code>wrangler types</code> docs at implementation time.</li><li><code>tsconfig.json</code> needs separate type environments: Workers types for <code>src/worker</code>, DOM for <code>web</code>. Use two tsconfigs or project references if globals clash.</li></ul>
+</section>
+		</main>
+		<footer>Play chips only. No real money.</footer>
+	</body>
+</html>

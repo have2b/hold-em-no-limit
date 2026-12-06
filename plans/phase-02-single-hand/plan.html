@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Phase 02 — One Complete Hand</title>
+		<link rel="stylesheet" href="../plan.css" />
+	</head>
+	<body>
+		<header class="rail">
+			<a href="../index.html">← All phases</a>
+			<h1>Phase 02 — One Complete Hand</h1>
+			<span class="chip black">Not started</span>
+		</header>
+		<main>
+<!-- Mirrors plan.md in this folder. plan.md is the source of truth. -->
+
+<section class="panel" id="goal">
+<h2>Goal</h2>
+<p>Play one full No-Limit Hold'em hand: blinds → preflop → flop → turn → river → showdown, driven by a pure engine. Hidden cards never leak.</p>
+</section>
+<section class="panel" id="scope">
+<h2>Scope</h2>
+<p><strong>In</strong></p>
+<ul><li>Pure engine in <code>src/worker/engine/</code> with <code>applyAction(state, action) -&gt; { state } | { error }</code>.</li><li>Secure shuffle, dealing, blinds, betting rounds, min-raise rules, showdown with <code>pokersolver</code>.</li><li>Button rotation and next-hand start.</li><li>Per-player views with hole-card redaction.</li></ul>
+<p><strong>Out</strong></p>
+<ul><li>Side pots and short all-ins (phase 03). In this phase, an all-in that would need a side pot is still accepted, but pot distribution is only correct for the single-pot case; phase 03 replaces it.</li><li>Turn timeouts (phase 04).</li></ul>
+</section>
+<section class="panel" id="tasks">
+<h2>Tasks</h2>
+<ul class="tasks"><li><code>deck.ts</code>: 52 cards as strings <code>"As"</code>, <code>"Td"</code> (pokersolver format). Fisher–Yates using <code>crypto.getRandomValues</code> with rejection sampling (no modulo bias). Never <code>Math.random</code>.</li><li><code>HandState</code>: <code>deck</code>, <code>board</code>, <code>holeCards</code> by seat, <code>street</code>, <code>buttonSeat</code>, <code>toActSeat</code>, <code>currentBet</code>, <code>lastRaiseSize</code>, per-seat <code>committedThisStreet</code>, <code>totalCommitted</code>, <code>folded</code>, <code>allIn</code>, <code>actedThisStreet</code>.</li><li><code>startHand(table)</code>: move button, post blinds. <strong>Heads-up: button posts SB and acts first preflop, last postflop.</strong> 3+ players: SB left of button, BB next, UTG acts first.</li><li>Actions: <code>fold</code>, <code>check</code>, <code>call</code>, <code>bet { amount }</code>, <code>raise { to }</code>, <code>allIn</code>.</li><li>Validation:<ul><li><code>check</code> only if <code>committedThisStreet == currentBet</code>.</li><li><code>bet</code> only if <code>currentBet == 0</code>; amount ≥ BB (or all-in).</li><li><code>raise to</code> ≥ <code>currentBet + lastRaiseSize</code> (or all-in for less).</li><li>Amounts are integers; never exceed stack.</li></ul></li><li>Street end: everyone active has acted and matched <code>currentBet</code> (or is all-in). Deal burn + board cards from server deck.</li><li>Hand ends early when one player remains → wins pot, no showdown, cards stay hidden.</li><li>Showdown: <code>Hand.solve</code> / <code>Hand.winners</code> from <code>pokersolver</code>; reveal only hands that reached showdown.</li><li><code>viewFor</code> adds: own hole cards always; others' only after showdown reveal. Deck never in any view.</li><li>UI: cards, board, pot, stacks, bet amounts, action bar (Fold / Check / Call / Bet / Raise / All-in) with slider + min/max clamped to legal values sent by server.</li><li>Server sends <code>legalActions</code> for the player to act so the client doesn't duplicate rules.</li></ul>
+</section>
+<section class="panel" id="files">
+<h2>Files</h2>
+<ul><li><code>src/worker/engine/deck.ts</code>, <code>hand.ts</code>, <code>actions.ts</code>, <code>showdown.ts</code>, <code>view.ts</code></li><li><code>src/worker/table.ts</code> (wire actions → engine → broadcast)</li><li><code>web/components/Card.svelte</code>, <code>Seat.svelte</code>, <code>ActionBar.svelte</code>, <code>Board.svelte</code></li><li><code>test/engine/*.test.ts</code></li></ul>
+</section>
+<section class="panel" id="tests">
+<h2>Tests</h2>
+<ul><li>Shuffle: uses <code>crypto.getRandomValues</code> (spy), permutation is valid, rough uniformity check on small deck.</li><li>Heads-up blinds and action order, preflop and postflop.</li><li>3-handed and 9-handed blinds and UTG.</li><li>Min-raise: raise after a raise must be ≥ last raise size; BB option preflop when limped.</li><li>Illegal actions return errors and leave state unchanged (out of turn, check facing bet, bet below min).</li><li>Everyone folds to BB → BB wins, no cards revealed.</li><li>Showdown winner + tie (exact split, even chips).</li><li><code>viewFor</code>: opponent hole cards absent before showdown; deck absent always.</li></ul>
+</section>
+<section class="panel" id="done-when">
+<h2>Done when</h2>
+<ul><li>Two to nine players can play hands back to back on the deployed app.</li><li>All engine tests pass; engine imports nothing from Cloudflare.</li></ul>
+</section>
+<section class="panel" id="risks-notes">
+<h2>Risks &amp; notes</h2>
+<ul><li><code>pokersolver</code> is CommonJS without types: add a small <code>pokersolver.d.ts</code>. Confirm it bundles under Workers (no Node built-ins).</li><li>Keep all chip math integer. No floats anywhere.</li></ul>
+</section>
+		</main>
+		<footer>Play chips only. No real money.</footer>
+	</body>
+</html>

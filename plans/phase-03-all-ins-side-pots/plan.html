@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Phase 03 — All-ins &amp; Side Pots</title>
+		<link rel="stylesheet" href="../plan.css" />
+	</head>
+	<body>
+		<header class="rail">
+			<a href="../index.html">← All phases</a>
+			<h1>Phase 03 — All-ins &amp; Side Pots</h1>
+			<span class="chip black">Not started</span>
+		</header>
+		<main>
+<!-- Mirrors plan.md in this folder. plan.md is the source of truth. -->
+
+<section class="panel" id="goal">
+<h2>Goal</h2>
+<p>Correct chip distribution in every all-in situation: short all-ins, multiple side pots, split pots, odd chips, and players leaving mid-hand.</p>
+</section>
+<section class="panel" id="scope">
+<h2>Scope</h2>
+<p><strong>In</strong></p>
+<ul><li>Pot building from <code>totalCommitted</code> per player.</li><li>Short all-in raise rules (does not reopen betting).</li><li>Split pots with odd-chip rule.</li><li>Board runout when no more betting is possible.</li><li>Leaving mid-hand.</li></ul>
+<p><strong>Out</strong></p>
+<ul><li>Timeouts and kick (phase 04 reuses the "leave" path built here).</li></ul>
+</section>
+<section class="panel" id="tasks">
+<h2>Tasks</h2>
+<ul class="tasks"><li><code>pots.ts</code>: <code>buildPots(players) -&gt; Pot[]</code> where <code>Pot = { amount, eligible: seat[] }</code>.<ul><li>Sort distinct <code>totalCommitted</code> levels of all-in players; slice contributions per level.</li><li>Folded players' chips go into pots but they are never eligible.</li><li>Merge adjacent pots with identical eligible sets.</li></ul></li><li>Short all-in: an all-in raise smaller than the min-raise does <strong>not</strong> reopen action for players who already acted this street; they may only call or fold.</li><li>Uncalled bet: return the unmatched portion to the bettor before building pots.</li><li>Runout: when ≤ 1 player can still act, deal the remaining streets with no betting, then showdown.</li><li>Distribution per pot: winners among eligible; <code>floor(amount / n)</code> each; odd chips one by one to winners in seat order starting left of the button.</li><li>Leaving mid-hand: player is folded immediately; committed chips stay in the pot; if it was their turn, action advances. Seat freed after the hand.</li><li>Showdown reveal order: last aggressor first, else first active left of button (cosmetic; all eligible hands revealed).</li><li>UI: show main pot + side pots separately; highlight which pot each winner took.</li></ul>
+</section>
+<section class="panel" id="files">
+<h2>Files</h2>
+<ul><li><code>src/worker/engine/pots.ts</code>, <code>showdown.ts</code>, <code>actions.ts</code></li><li><code>web/components/Pots.svelte</code></li><li><code>test/engine/pots.test.ts</code>, <code>test/engine/allin.test.ts</code>, <code>test/engine/split.test.ts</code></li></ul>
+</section>
+<section class="panel" id="tests-required-by-claude-md">
+<h2>Tests (required by CLAUDE.md)</h2>
+<ul><li>Two players, one all-in for less → one pot, excess returned.</li><li>Three-way all-in with three different stacks → main + 2 side pots, correct eligibility.</li><li>Four-way with a folded contributor → folded chips in pot, not eligible.</li><li>Short stack wins main pot, bigger stack wins side pot.</li><li>Split main pot, side pot to one player.</li><li>Odd chip: 3-way split of an amount not divisible by 3 → extra chips go left of button.</li><li>Short all-in raise doesn't reopen action; full raise does.</li><li>Player disconnects/leaves on their turn → folded, action moves.</li><li>Chip conservation: sum of stacks + pots is constant across every test (helper assertion).</li></ul>
+</section>
+<section class="panel" id="done-when">
+<h2>Done when</h2>
+<ul><li>All tests above pass.</li><li>Manual 3-player all-in on deployed app shows correct side pots.</li></ul>
+</section>
+<section class="panel" id="risks-notes">
+<h2>Risks &amp; notes</h2>
+<ul><li>Most bugs here are off-by-one in levels and eligibility. Write the conservation check first and run it in every engine test.</li></ul>
+</section>
+		</main>
+		<footer>Play chips only. No real money.</footer>
+	</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Phase 05 — Polish (post-MVP)</title>
+		<link rel="stylesheet" href="../plan.css" />
+	</head>
+	<body>
+		<header class="rail">
+			<a href="../index.html">← All phases</a>
+			<h1>Phase 05 — Polish (post-MVP)</h1>
+			<span class="chip black">Not started</span>
+		</header>
+		<main>
+<!-- Mirrors plan.md in this folder. plan.md is the source of truth. -->
+
+<section class="panel" id="goal">
+<h2>Goal</h2>
+<p>Make the table feel like a real card room once the MVP is solid: chat, hand history, animations, sound, mobile layout.</p>
+</section>
+<section class="panel" id="scope">
+<h2>Scope</h2>
+<p><strong>In</strong></p>
+<ul><li>Chat.</li><li>Hand history (last N hands per room).</li><li>Card and chip animations.</li><li>Sound effects with mute.</li><li>Mobile/portrait layout.</li></ul>
+<p><strong>Out</strong></p>
+<ul><li>Accounts, leaderboards, anything tied to real money.</li></ul>
+</section>
+<section class="panel" id="tasks">
+<h2>Tasks</h2>
+<ul class="tasks"><li>Chat: <code>chat { text }</code> intent, max 200 chars, rate limited, last 50 messages kept in state. Rendered as plain text only (no HTML) to avoid XSS.</li><li>Hand history: on hand end, append a compact record (players, actions, board, shown hands, pot results) to a SQLite table in the DO. Keep last 100. Only include hole cards that were shown at showdown.</li><li>History UI: side drawer listing hands; replay text log.</li><li>Animations (Svelte <code>transition:</code> / <code>animate:</code>): deal cards from the button, chips slide to pot, pot slides to winner. Respect <code>prefers-reduced-motion</code>.</li><li>Sound: deal, check (knock), chip, fold, your-turn alert. Small OGG/MP3 files in <code>web/public/sounds/</code>. Mute toggle saved in <code>localStorage</code>.</li><li>Mobile: portrait layout puts the player's seat at the bottom, action bar full width, seats along a vertical oval.</li><li>Theme details using the phase 00 palette: chip stacks rendered in chip colors by denomination, brass dealer-button ring, felt radial spotlight.</li></ul>
+</section>
+<section class="panel" id="files">
+<h2>Files</h2>
+<ul><li><code>src/shared/protocol.ts</code> (<code>chat</code>, <code>history</code>)</li><li><code>src/worker/table.ts</code> (SQLite history table)</li><li><code>web/components/Chat.svelte</code>, <code>HandHistory.svelte</code>, <code>ChipStack.svelte</code></li><li><code>web/lib/sound.ts</code></li></ul>
+</section>
+<section class="panel" id="tests">
+<h2>Tests</h2>
+<ul><li>Chat validation: length, rate limit, text escaped in UI.</li><li>History record never contains unshown hole cards.</li></ul>
+</section>
+<section class="panel" id="done-when">
+<h2>Done when</h2>
+<ul><li>Friends play a full session on mobile and desktop with chat, sound and animations.</li></ul>
+</section>
+<section class="panel" id="risks-notes">
+<h2>Risks &amp; notes</h2>
+<ul><li>Chat messages count toward the 100k requests/day budget. Keep the rate limit.</li><li>Sound assets: use self-made or clearly licensed (CC0) files only.</li></ul>
+</section>
+		</main>
+		<footer>Play chips only. No real money.</footer>
+	</body>
+</html>

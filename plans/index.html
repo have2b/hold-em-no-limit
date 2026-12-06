@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Development Plan — No-Limit Hold'em</title>
+		<link rel="stylesheet" href="plan.css" />
+	</head>
+	<body>
+		<header class="rail">
+			<h1>♠ Development Plan — No-Limit Hold'em for Friends</h1>
+		</header>
+		<main>
+			<section class="panel">
+				<h2>How to read this</h2>
+				<p>
+					Each phase lives in its own folder with a <code>plan.md</code> (source of truth) and this
+					<code>plan.html</code> view. Edit the markdown first, then mirror the change here.
+				</p>
+			</section>
+
+			<section class="panel">
+				<h2>Phases</h2>
+				<div class="phases">
+					<a class="phase" href="phase-00-foundation/plan.html">
+						<div class="num">PHASE 00</div>
+						<strong>Foundation</strong>
+						<p class="muted">Vite SPA + Worker + Durable Object, palette, first deploy.</p>
+						<span class="chip black">Not started</span>
+					</a>
+					<a class="phase" href="phase-01-rooms-and-seats/plan.html">
+						<div class="num">PHASE 01</div>
+						<strong>Rooms &amp; seats</strong>
+						<p class="muted">Create/join room, nickname, <code>playerToken</code>, sit/stand, starting stack.</p>
+						<span class="chip black">Not started</span>
+					</a>
+					<a class="phase" href="phase-02-single-hand/plan.html">
+						<div class="num">PHASE 02</div>
+						<strong>Single hand</strong>
+						<p class="muted">Pure engine: preflop → flop → turn → river → showdown.</p>
+						<span class="chip black">Not started</span>
+					</a>
+					<a class="phase" href="phase-03-all-ins-side-pots/plan.html">
+						<div class="num">PHASE 03</div>
+						<strong>All-ins &amp; side pots</strong>
+						<p class="muted">Side pots, split pots, odd chip, multi-way all-ins.</p>
+						<span class="chip black">Not started</span>
+					</a>
+					<a class="phase" href="phase-04-resilience-host/plan.html">
+						<div class="num">PHASE 04</div>
+						<strong>Resilience &amp; host</strong>
+						<p class="muted">Persistence, reconnect, turn timeouts (Alarms), kick/pause.</p>
+						<span class="chip black">Not started</span>
+					</a>
+					<a class="phase" href="phase-05-polish/plan.html">
+						<div class="num">PHASE 05</div>
+						<strong>Polish</strong>
+						<p class="muted">Post-MVP: chat, hand history, animations, sound.</p>
+						<span class="chip black">Not started</span>
+					</a>
+				</div>
+			</section>
+
+			<section class="panel">
+				<h2>Key decisions</h2>
+				<ul>
+					<li>
+						<strong>No containerization.</strong> Workers run in V8 isolates; <code>wrangler deploy</code> uploads a
+						JS bundle, not an image. See
+						<a href="phase-00-foundation/plan.html#containerization-decision">phase 00</a>.
+					</li>
+					<li>
+						<strong>Poker-table palette.</strong> Felt green, mahogany rail, brass trim, chip colors. Radial
+						"spotlight" felt; no linear gradients, no flat grey SaaS look. See
+						<a href="phase-00-foundation/plan.html#color-system">phase 00</a>.
+					</li>
+				</ul>
+			</section>
+		</main>
+		<footer>Play chips only. No real money.</footer>
+	</body>
+</html>
