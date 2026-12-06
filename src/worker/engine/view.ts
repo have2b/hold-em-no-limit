@@ -1,18 +1,32 @@
-// The ONLY place that builds data sent to a client. Never copy tokens, the deck or hidden cards.
-import type { PlayerSummary, SeatView, TableView } from '../../shared/protocol';
+// The ONLY place that builds data sent to a client.
+// Never copy tokens or the deck; hole cards only for their owner, or after a showdown reveal.
+import type { HandView, PlayerSummary, SeatView, TableView } from '../../shared/protocol';
+import { legalActions, potTotal } from './hand';
 import { MAX_SEATS, type TableState } from './types';
 
 export function viewFor(table: TableState, playerId: string): TableView {
 	const me = table.players.find((p) => p.id === playerId);
+	const hand = table.hand;
+	const shown = new Map(hand?.result?.shown.map((s) => [s.seat, s.cards]) ?? []);
 
 	const seats: (SeatView | null)[] = Array.from({ length: MAX_SEATS }, () => null);
 	for (const p of table.players) {
 		if (p.seat === null) continue;
+		const hp = hand?.players.find((x) => x.playerId === p.id && x.seat === p.seat);
+		const own = p.id === playerId;
+		const revealed = hp ? shown.get(hp.seat) : undefined;
+		const cards = hp && (own || revealed) ? (revealed ?? hp.hole).slice() : null;
 		seats[p.seat] = {
 			playerId: p.id,
 			nickname: p.nickname,
-			stack: p.stack,
-			connected: p.connected
+			stack: hp ? hp.stack : p.stack,
+			connected: p.connected,
+			inHand: !!hp,
+			folded: hp?.folded ?? false,
+			allIn: hp?.allIn ?? false,
+			bet: hp && !hand?.result ? hp.committedStreet : 0,
+			cards,
+			hasCards: !!hp && !hp.folded && hp.hole.length > 0
 		};
 	}
 
@@ -23,16 +37,45 @@ export function viewFor(table: TableState, playerId: string): TableView {
 		connected: p.connected
 	}));
 
+	let handView: HandView | null = null;
+	if (hand) {
+		handView = {
+			handNo: hand.handNo,
+			street: hand.street,
+			board: hand.board.slice(),
+			buttonSeat: hand.buttonSeat,
+			sbSeat: hand.sbSeat,
+			bbSeat: hand.bbSeat,
+			toAct: hand.toAct,
+			currentBet: hand.currentBet,
+			pot: potTotal(hand),
+			result: hand.result
+				? {
+						pots: hand.result.pots.map((p) => ({
+							amount: p.amount,
+							eligible: p.eligible.slice(),
+							winners: p.winners.map((w) => ({ ...w }))
+						})),
+						shown: hand.result.shown.map((s) => ({ ...s, cards: s.cards.slice() }))
+					}
+				: null
+		};
+	}
+
+	const mySeat = hand?.players.find((p) => p.playerId === playerId)?.seat;
 	return {
 		you: {
 			playerId,
 			nickname: me?.nickname ?? '',
 			seat: me?.seat ?? null,
-			isHost: table.hostId === playerId
+			isHost: table.hostId === playerId,
+			legal: hand && mySeat !== undefined ? legalActions(hand, mySeat) : null
 		},
 		hostId: table.hostId,
 		settings: { ...table.settings },
 		seats,
-		players
+		players,
+		hand: handView,
+		nextHandAt: table.nextHandAt
 	};
 }

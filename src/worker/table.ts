@@ -1,6 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { randomId } from '../shared/ids';
-import { parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
+import { isActionMsg, parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
+import { shuffledDeck } from './engine/deck';
+import { act, rebuy, scheduleNextHand, startNextHand } from './engine/game';
 import { join, setConnected, sit, stand, updateSettings } from './engine/room';
 import { newTable, type Result, type TableState } from './engine/types';
 import { viewFor } from './engine/view';
@@ -57,12 +59,30 @@ export class Table extends DurableObject<Env> {
 		return this.webSocketClose(ws);
 	}
 
-	private applyIntent(playerId: string, msg: Exclude<ClientMsg, { type: 'join' }>) {
+	/** Alarm = "deal the next hand now" (phase 04 adds turn timeouts to the same alarm). */
+	async alarm(): Promise<void> {
+		const at = this.table.nextHandAt;
+		if (at === null) return;
+		if (at > Date.now()) return void (await this.ctx.storage.setAlarm(at));
+		const res = startNextHand(this.table, shuffledDeck());
+		if (res.ok) this.table = res.state;
+		else this.table = { ...this.table, nextHandAt: null };
+		await this.save();
+		this.broadcast();
+	}
+
+	private applyIntent(
+		playerId: string,
+		msg: Exclude<ClientMsg, { type: 'join' }>
+	): Result<TableState> {
+		if (isActionMsg(msg)) return act(this.table, playerId, msg);
 		switch (msg.type) {
 			case 'sit':
 				return sit(this.table, playerId, msg.seat);
 			case 'stand':
 				return stand(this.table, playerId);
+			case 'rebuy':
+				return rebuy(this.table, playerId);
 			case 'updateSettings':
 				return updateSettings(this.table, playerId, msg.settings);
 		}
@@ -102,8 +122,13 @@ export class Table extends DurableObject<Env> {
 		this.broadcast();
 	}
 
-	private save(): Promise<void> {
-		return this.ctx.storage.put(STATE_KEY, this.table);
+	/** Persist, and keep the alarm in sync with the next scheduled event. */
+	private async save(): Promise<void> {
+		this.table = scheduleNextHand(this.table, Date.now());
+		await this.ctx.storage.put(STATE_KEY, this.table);
+		const at = this.table.nextHandAt;
+		if (at === null) await this.ctx.storage.deleteAlarm();
+		else if ((await this.ctx.storage.getAlarm()) !== at) await this.ctx.storage.setAlarm(at);
 	}
 
 	/** One message per socket per state change; each socket gets its own redacted view. */

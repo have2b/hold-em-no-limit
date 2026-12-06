@@ -111,6 +111,9 @@ export function stand(state: TableState, playerId: string): Result<TableState> {
 	const player = table.players.find((p) => p.id === playerId);
 	if (!player) return err('not_joined', 'Join the room first');
 	if (player.seat === null) return err('not_seated', 'You are not seated');
+	if (table.hand && !table.hand.result && table.hand.players.some((p) => p.playerId === playerId)) {
+		return err('in_hand', 'Wait for the hand to finish');
+	}
 	player.seat = null; // stack is kept, so standing up can't reset a short stack
 	return ok(table);
 }

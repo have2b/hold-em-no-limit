@@ -1,4 +1,5 @@
 // Pure data types for one table. No Cloudflare imports anywhere in engine/.
+import type { HandState } from './hand';
 
 export const MAX_SEATS = 9;
 
@@ -24,6 +25,12 @@ export interface TableState {
 	settings: Settings;
 	players: Player[];
 	hostId: string | null;
+	/** Current or last finished hand (kept after it ends so clients can see the result). */
+	hand: HandState | null;
+	handNo: number;
+	buttonSeat: number | null;
+	/** Epoch ms when the next hand should be dealt; null = not scheduled. */
+	nextHandAt: number | null;
 }
 
 export type Result<T> = { ok: true; state: T } | { ok: false; code: string; message: string };
@@ -36,7 +43,15 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export function newTable(): TableState {
-	return { settings: { ...DEFAULT_SETTINGS }, players: [], hostId: null };
+	return {
+		settings: { ...DEFAULT_SETTINGS },
+		players: [],
+		hostId: null,
+		hand: null,
+		handNo: 0,
+		buttonSeat: null,
+		nextHandAt: null
+	};
 }
 
 export function ok<T>(state: T): Result<T> {
