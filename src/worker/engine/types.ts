@@ -21,6 +21,22 @@ export interface Player {
 	connected: boolean;
 	/** Stood up / was removed mid-hand: seat is freed when the hand ends. */
 	leaveAfterHand?: boolean;
+	/** Keeps the seat but is not dealt in (after repeated timeouts). */
+	sittingOut?: boolean;
+	/** Consecutive turn timeouts. */
+	timeouts?: number;
+}
+
+/** Turn clock for the current decision. */
+export interface TurnTimer {
+	handNo: number;
+	/** `HandState.turnSeq` this timer belongs to; stale alarms are ignored. */
+	seq: number;
+	seat: number;
+	/** Epoch ms; null while paused. */
+	deadline: number | null;
+	/** Time left when paused. */
+	remainingMs: number | null;
 }
 
 export interface TableState {
@@ -33,6 +49,11 @@ export interface TableState {
 	buttonSeat: number | null;
 	/** Epoch ms when the next hand should be dealt; null = not scheduled. */
 	nextHandAt: number | null;
+	/** Host paused: no new hands, turn clock frozen, no betting. */
+	paused: boolean;
+	turn: TurnTimer | null;
+	/** Epoch ms of the last client intent; used for idle clean-up. */
+	lastActivityAt: number;
 }
 
 export type Result<T> = { ok: true; state: T } | { ok: false; code: string; message: string };
@@ -52,7 +73,10 @@ export function newTable(): TableState {
 		hand: null,
 		handNo: 0,
 		buttonSeat: null,
-		nextHandAt: null
+		nextHandAt: null,
+		paused: false,
+		turn: null,
+		lastActivityAt: 0
 	};
 }
 

@@ -26,6 +26,8 @@ export interface SeatView {
 	cards: Card[] | null;
 	/** Holds hidden cards (draw card backs). */
 	hasCards: boolean;
+	/** Keeps the seat but is not dealt in. */
+	sittingOut: boolean;
 }
 
 export interface PlayerSummary {
@@ -84,6 +86,9 @@ export interface TableView {
 	players: PlayerSummary[];
 	hand: HandView | null;
 	nextHandAt: number | null;
+	paused: boolean;
+	/** Turn clock for the player to act. `deadline` is server epoch ms (null while paused). */
+	turn: { seat: number; deadline: number | null; remainingMs: number | null } | null;
 }
 
 export type ActionMsg =
@@ -99,12 +104,17 @@ export type ClientMsg =
 	| { type: 'sit'; seat: number }
 	| { type: 'stand' }
 	| { type: 'rebuy' }
+	| { type: 'sitIn' }
 	| { type: 'updateSettings'; settings: SettingsView }
+	| { type: 'kick'; playerId: string }
+	| { type: 'pause' }
+	| { type: 'resume' }
 	| ActionMsg;
 
 export type ServerMsg =
 	| { type: 'joined'; playerId: string; playerToken: string }
-	| { type: 'state'; view: TableView }
+	/** `serverTime` lets clients correct for clock skew when rendering countdowns. */
+	| { type: 'state'; view: TableView; serverTime: number }
 	| { type: 'error'; code: string; message: string };
 
 export const ACTION_TYPES = new Set<string>(['fold', 'check', 'call', 'bet', 'raise', 'allIn']);
@@ -113,7 +123,11 @@ const CLIENT_TYPES = new Set<string>([
 	'sit',
 	'stand',
 	'rebuy',
+	'sitIn',
 	'updateSettings',
+	'kick',
+	'pause',
+	'resume',
 	...ACTION_TYPES
 ]);
 

@@ -2,7 +2,20 @@ import { DurableObject } from 'cloudflare:workers';
 import { randomId } from '../shared/ids';
 import { isActionMsg, parseClientMsg, type ClientMsg, type ServerMsg } from '../shared/protocol';
 import { shuffledDeck } from './engine/deck';
-import { act, rebuy, scheduleNextHand, standUp, startNextHand } from './engine/game';
+import {
+	IDLE_MS,
+	act,
+	expireTurn,
+	kick,
+	nextAlarm,
+	pause,
+	rebuy,
+	resume,
+	sitIn,
+	standUp,
+	startNextHand,
+	tick
+} from './engine/game';
 import { join, setConnected, sit, updateSettings } from './engine/room';
 import { newTable, type Result, type TableState } from './engine/types';
 import { viewFor } from './engine/view';
@@ -13,14 +26,21 @@ interface Attachment {
 
 const STATE_KEY = 'table';
 
+// Per-socket token bucket against floods (each message counts toward the Free plan budget).
+// In memory only: it resets when the object hibernates, which is fine.
+const RATE_PER_SEC = 5;
+const BURST = 10;
+
 export class Table extends DurableObject<Env> {
 	private table: TableState = newTable();
+	private buckets = new WeakMap<WebSocket, { tokens: number; at: number }>();
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		// Runs on every wake-up from hibernation, so state must come from storage, not memory.
 		void ctx.blockConcurrencyWhile(async () => {
-			this.table = (await ctx.storage.get<TableState>(STATE_KEY)) ?? newTable();
+			const stored = await ctx.storage.get<TableState>(STATE_KEY);
+			this.table = stored ? migrate(stored) : newTable();
 		});
 	}
 
@@ -32,7 +52,7 @@ export class Table extends DurableObject<Env> {
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
-		if (typeof raw !== 'string') return;
+		if (typeof raw !== 'string' || !this.allow(ws)) return;
 		const msg = parseClientMsg(raw);
 		if (!msg) return send(ws, { type: 'error', code: 'bad_message', message: 'Bad message' });
 
@@ -40,7 +60,7 @@ export class Table extends DurableObject<Env> {
 
 		const { playerId } = attachment(ws);
 		if (!playerId) return send(ws, { type: 'error', code: 'not_joined', message: 'Join first' });
-		await this.commit(ws, this.applyIntent(playerId, msg));
+		await this.commit(ws, this.applyIntent(playerId, msg, Date.now()));
 	}
 
 	async webSocketClose(ws: WebSocket): Promise<void> {
@@ -59,21 +79,37 @@ export class Table extends DurableObject<Env> {
 		return this.webSocketClose(ws);
 	}
 
-	/** Alarm = "deal the next hand now" (phase 04 adds turn timeouts to the same alarm). */
+	/** One alarm drives everything: turn timeouts, dealing the next hand, idle clean-up. */
 	async alarm(): Promise<void> {
-		const at = this.table.nextHandAt;
-		if (at === null) return;
-		if (at > Date.now()) return void (await this.ctx.storage.setAlarm(at));
-		const res = startNextHand(this.table, shuffledDeck());
-		if (res.ok) this.table = res.state;
-		else this.table = { ...this.table, nextHandAt: null };
-		await this.save();
-		this.broadcast();
+		const now = Date.now();
+		let t = this.table;
+
+		if (now >= t.lastActivityAt + IDLE_MS) {
+			if (this.ctx.getWebSockets().length === 0) {
+				await this.ctx.storage.deleteAlarm();
+				await this.ctx.storage.deleteAll();
+				this.table = newTable();
+				return;
+			}
+			t = { ...t, lastActivityAt: now }; // someone is still connected: keep the room
+		}
+
+		t = expireTurn(t, now);
+		if (t.nextHandAt !== null && t.nextHandAt <= now) {
+			const res = startNextHand(t, shuffledDeck());
+			t = res.ok ? res.state : { ...t, nextHandAt: null };
+		}
+
+		const changed = t !== this.table;
+		this.table = t;
+		await this.save(now);
+		if (changed) this.broadcast();
 	}
 
 	private applyIntent(
 		playerId: string,
-		msg: Exclude<ClientMsg, { type: 'join' }>
+		msg: Exclude<ClientMsg, { type: 'join' }>,
+		now: number
 	): Result<TableState> {
 		if (isActionMsg(msg)) return act(this.table, playerId, msg);
 		switch (msg.type) {
@@ -83,8 +119,16 @@ export class Table extends DurableObject<Env> {
 				return standUp(this.table, playerId);
 			case 'rebuy':
 				return rebuy(this.table, playerId);
+			case 'sitIn':
+				return sitIn(this.table, playerId);
 			case 'updateSettings':
 				return updateSettings(this.table, playerId, msg.settings);
+			case 'kick':
+				return kick(this.table, playerId, String(msg.playerId));
+			case 'pause':
+				return pause(this.table, playerId, now);
+			case 'resume':
+				return resume(this.table, playerId, now);
 		}
 	}
 
@@ -101,7 +145,7 @@ export class Table extends DurableObject<Env> {
 		if (!res.ok) return send(ws, { type: 'error', code: res.code, message: res.message });
 
 		const { table, player } = res.state;
-		this.table = table;
+		this.table = { ...table, lastActivityAt: Date.now() };
 		// One live socket per player: a new tab or reconnect replaces the old one.
 		for (const other of this.ctx.getWebSockets()) {
 			if (other !== ws && attachment(other).playerId === player.id) {
@@ -117,27 +161,45 @@ export class Table extends DurableObject<Env> {
 
 	private async commit(ws: WebSocket, res: Result<TableState>): Promise<void> {
 		if (!res.ok) return send(ws, { type: 'error', code: res.code, message: res.message });
-		this.table = res.state;
+		this.table = { ...res.state, lastActivityAt: Date.now() };
 		await this.save();
 		this.broadcast();
 	}
 
-	/** Persist, and keep the alarm in sync with the next scheduled event. */
-	private async save(): Promise<void> {
-		this.table = scheduleNextHand(this.table, Date.now());
+	/** Persist, and point the single alarm at the earliest pending timer. */
+	private async save(now = Date.now()): Promise<void> {
+		this.table = tick(this.table, now);
 		await this.ctx.storage.put(STATE_KEY, this.table);
-		const at = this.table.nextHandAt;
-		if (at === null) await this.ctx.storage.deleteAlarm();
-		else if ((await this.ctx.storage.getAlarm()) !== at) await this.ctx.storage.setAlarm(at);
+		const at = nextAlarm(this.table);
+		if ((await this.ctx.storage.getAlarm()) !== at) await this.ctx.storage.setAlarm(at);
 	}
 
 	/** One message per socket per state change; each socket gets its own redacted view. */
 	private broadcast(): void {
+		const serverTime = Date.now();
 		for (const ws of this.ctx.getWebSockets()) {
 			const { playerId } = attachment(ws);
-			if (playerId) send(ws, { type: 'state', view: viewFor(this.table, playerId) });
+			if (playerId) send(ws, { type: 'state', view: viewFor(this.table, playerId), serverTime });
 		}
 	}
+
+	private allow(ws: WebSocket): boolean {
+		const now = Date.now();
+		const b = this.buckets.get(ws) ?? { tokens: BURST, at: now };
+		b.tokens = Math.min(BURST, b.tokens + ((now - b.at) / 1000) * RATE_PER_SEC);
+		b.at = now;
+		this.buckets.set(ws, b);
+		if (b.tokens < 1) return false;
+		b.tokens -= 1;
+		return true;
+	}
+}
+
+/** Fill in fields added after a room was first stored. */
+function migrate(stored: TableState): TableState {
+	const table = { ...newTable(), ...stored };
+	if (table.hand) table.hand = { ...table.hand, turnSeq: table.hand.turnSeq ?? 0 };
+	return table;
 }
 
 function attachment(ws: WebSocket): Attachment {

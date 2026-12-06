@@ -9,6 +9,7 @@
 		canSit,
 		isButton,
 		isTurn,
+		timeLeft,
 		onsit
 	}: {
 		seat: SeatView | null;
@@ -17,6 +18,8 @@
 		canSit: boolean;
 		isButton: boolean;
 		isTurn: boolean;
+		/** 0..1 of the turn clock left, null = no clock shown. */
+		timeLeft: number | null;
 		onsit: (seat: number) => void;
 	} = $props();
 </script>
@@ -51,7 +54,19 @@
 				{#if seat.allIn}<span class="font-bold text-brass-400">ALL-IN</span>
 				{:else}{seat.stack.toLocaleString()}{/if}
 			</div>
-			{#if !seat.connected}<div class="text-[10px] text-cream-300">offline</div>{/if}
+			{#if seat.sittingOut}
+				<div class="text-[10px] text-cream-300">sitting out</div>
+			{:else if !seat.connected}
+				<div class="text-[10px] text-cream-300">offline</div>
+			{/if}
+			{#if timeLeft !== null}
+				<div class="mt-1 h-1 overflow-hidden rounded-full bg-rail-900">
+					<div
+						class={['h-full rounded-full', timeLeft < 0.25 ? 'bg-chip-red' : 'bg-brass-400']}
+						style="width:{Math.round(timeLeft * 100)}%"
+					></div>
+				</div>
+			{/if}
 		</div>
 		{#if seat.bet > 0}
 			<div

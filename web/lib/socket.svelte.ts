@@ -8,6 +8,8 @@ export class TableConnection {
 	view = $state<TableView | null>(null);
 	status = $state<Status>('idle');
 	error = $state<string | null>(null);
+	/** serverTime - Date.now(), so countdowns use the server's clock. */
+	clockOffset = 0;
 
 	private ws: WebSocket | null = null;
 	private joinMsg: Extract<ClientMsg, { type: 'join' }> | null = null;
@@ -37,6 +39,10 @@ export class TableConnection {
 		};
 		if (this.ws?.readyState === WebSocket.OPEN) this.send(this.joinMsg);
 		else this.open();
+	}
+
+	serverNow(): number {
+		return Date.now() + this.clockOffset;
 	}
 
 	send(msg: ClientMsg): void {
@@ -82,6 +88,7 @@ export class TableConnection {
 				this.error = null;
 				break;
 			case 'state':
+				this.clockOffset = msg.serverTime - Date.now();
 				this.view = msg.view;
 				break;
 			case 'error':

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { ActionMsg, SettingsView } from '../../src/shared/protocol';
+	import type { ActionMsg, ClientMsg } from '../../src/shared/protocol';
 	import ActionBar from '../components/ActionBar.svelte';
 	import Board from '../components/Board.svelte';
 	import Seat from '../components/Seat.svelte';
-	import SettingsForm from '../components/SettingsForm.svelte';
+	import HostMenu from '../components/HostMenu.svelte';
 	import { router } from '../lib/router.svelte';
 	import { TableConnection } from '../lib/socket.svelte';
 	import { storage } from '../lib/storage';
@@ -16,7 +16,7 @@
 	const conn = new TableConnection(roomId);
 	let needsNickname = $state(false);
 	let nickname = $state(storage.getNickname());
-	let showSettings = $state(false);
+	let showHost = $state(false);
 	let copied = $state(false);
 
 	onMount(() => {
@@ -36,9 +36,18 @@
 		const id = setInterval(() => (now = Date.now()), 500);
 		return () => clearInterval(id);
 	});
+	const serverNow = $derived(now + conn.clockOffset);
 	const nextIn = $derived(
-		view?.nextHandAt ? Math.max(0, Math.ceil((view.nextHandAt - now) / 1000)) : null
+		view?.nextHandAt ? Math.max(0, Math.ceil((view.nextHandAt - serverNow) / 1000)) : null
 	);
+
+	function timeLeft(seat: number): number | null {
+		const turn = view?.turn;
+		if (!turn || turn.seat !== seat || !view) return null;
+		const total = view.settings.turnSeconds * 1000;
+		const left = turn.deadline !== null ? turn.deadline - serverNow : (turn.remainingMs ?? 0);
+		return Math.max(0, Math.min(1, left / total));
+	}
 	const seatCount = $derived(view?.seats.length ?? 9);
 	// Rotate the table so your own seat sits at the bottom.
 	const offset = $derived(view?.you.seat ?? 0);
@@ -74,8 +83,8 @@
 					Reconnecting…
 				</span>{/if}
 			{#if view?.you.isHost}
-				<button class="btn bg-rail-700 text-sm" onclick={() => (showSettings = !showSettings)}>
-					Settings
+				<button class="btn bg-rail-700 text-sm" onclick={() => (showHost = !showHost)}>
+					Host
 				</button>
 			{/if}
 			<button class="btn-bet text-sm" onclick={copyLink}>{copied ? 'Copied!' : 'Copy link'}</button>
@@ -99,16 +108,12 @@
 			{/if}
 		</div>
 	{:else}
-		{#if showSettings && view.you.isHost}
-			<div class="panel mx-auto mt-4 w-full max-w-sm rounded-2xl p-4">
-				<SettingsForm
-					initial={view.settings}
-					submitLabel="Save settings"
-					onsubmit={(settings: SettingsView) => {
-						conn.send({ type: 'updateSettings', settings });
-						showSettings = false;
-					}}
-				/>
+		{#if showHost && view.you.isHost}
+			<HostMenu {view} send={(m: ClientMsg) => conn.send(m)} onclose={() => (showHost = false)} />
+		{/if}
+		{#if view.paused}
+			<div class="mx-auto mt-3 rounded-full bg-rail-900 px-4 py-1 text-sm text-brass-400">
+				Paused by the host
 			</div>
 		{/if}
 
@@ -135,6 +140,7 @@
 						canSit={view.you.seat === null}
 						isButton={hand?.buttonSeat === i && !!seat?.inHand}
 						isTurn={handLive && hand?.toAct === i}
+						timeLeft={handLive ? timeLeft(i) : null}
 						onsit={(s: number) => conn.send({ type: 'sit', seat: s })}
 					/>
 				</div>
@@ -152,6 +158,11 @@
 			{/if}
 			{#if mySeat !== null}
 				<div class="flex gap-2">
+					{#if me?.sittingOut}
+						<button class="btn-call" onclick={() => conn.send({ type: 'sitIn' })}>
+							I'm back
+						</button>
+					{/if}
 					{#if me && me.stack === 0 && !(handLive && me.inHand)}
 						<button class="btn-call" onclick={() => conn.send({ type: 'rebuy' })}>
 							Rebuy {view.settings.startingStack.toLocaleString()}

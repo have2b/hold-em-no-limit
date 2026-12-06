@@ -101,6 +101,8 @@ export function sit(state: TableState, playerId: string, seat: number): Result<T
 	if (table.players.some((p) => p.seat === seat)) return err('seat_taken', 'Seat is taken');
 
 	player.seat = seat;
+	player.sittingOut = false;
+	player.timeouts = 0;
 	// Play chips only: a new or busted player gets a fresh starting stack.
 	if (player.stack <= 0) player.stack = table.settings.startingStack;
 	return ok(table);

@@ -27,7 +27,8 @@ export function viewFor(table: TableState, playerId: string): TableView {
 			allIn: hp?.allIn ?? false,
 			bet: hp && !hand?.result ? hp.committedStreet : 0,
 			cards,
-			hasCards: !!hp && !hp.folded && hp.hole.length > 0
+			hasCards: !!hp && !hp.folded && hp.hole.length > 0,
+			sittingOut: !!p.sittingOut
 		};
 	}
 
@@ -86,6 +87,15 @@ export function viewFor(table: TableState, playerId: string): TableView {
 		seats,
 		players,
 		hand: handView,
-		nextHandAt: table.nextHandAt
+		nextHandAt: table.nextHandAt,
+		paused: table.paused,
+		turn:
+			table.turn && hand && !hand.result
+				? {
+						seat: table.turn.seat,
+						deadline: table.turn.deadline,
+						remainingMs: table.turn.remainingMs
+					}
+				: null
 	};
 }

@@ -31,3 +31,11 @@ Deploy needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environme
 - `web/` — Svelte app
 - `test/` — Vitest tests
 - `plans/` — development plan per phase
+
+## Request budget (Workers Free plan: 100k requests/day)
+
+Every WebSocket message in either direction counts. One accepted intent produces 1 inbound message plus 1 `state` message per connected socket; there are no pings or timer ticks (clients render countdowns from `deadline` + `serverTime`).
+
+Rough cost: 6 players × ~20 state changes per hand ≈ 140 messages/hand, so about **700 hands/day**. Each socket is rate-limited to 5 messages/s (burst 10) to stop floods.
+
+Rooms with no activity for 24 h and nobody connected are deleted by the Durable Object alarm.

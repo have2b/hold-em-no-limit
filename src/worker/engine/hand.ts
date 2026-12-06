@@ -49,6 +49,8 @@ export interface HandState {
 	/** Players dealt in, sorted by seat. */
 	players: HandPlayer[];
 	toAct: number | null;
+	/** Bumped every time a new decision starts (keys the turn timer). */
+	turnSeq: number;
 	/** Highest `committedStreet` to match this street. */
 	currentBet: number;
 	/** Size of the last full bet/raise this street; the next raise must add at least this much. */
@@ -167,6 +169,7 @@ export function startHand(opts: StartOptions): HandState {
 		street: 'preflop',
 		players,
 		toAct: null,
+		turnSeq: 0,
 		currentBet: opts.bigBlind,
 		minRaise: opts.bigBlind,
 		lastAggressor: null,
@@ -343,6 +346,7 @@ function advance(h: HandState, fromSeat: number): void {
 	const next = clockwiseFrom(h.players, fromSeat).find((p) => needsAction(h, p));
 	if (next) {
 		h.toAct = next.seat;
+		h.turnSeq++;
 		return;
 	}
 	closeStreet(h);
@@ -375,6 +379,7 @@ function closeStreet(h: HandState): void {
 	h.minRaise = h.bigBlind;
 	h.toAct = clockwiseFrom(h.players, h.buttonSeat).find((p) => needsAction(h, p))?.seat ?? null;
 	if (h.toAct === null) closeStreet(h);
+	else h.turnSeq++;
 }
 
 function dealStreet(h: HandState): void {
